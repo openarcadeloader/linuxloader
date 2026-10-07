@@ -15,6 +15,7 @@
 #define PATH_MAX 260
 #endif
 void *bridgeGetLoadedLibrary(const char *dllName);
+void *bridgeResolveSymbol(const char *name);
 int rtMainCodeSegment(uint32_t address, uint32_t *start, uint32_t *end);
 HMODULE rtGlDll(void);
 void bridgeGlutSwapBuffers(void);
@@ -795,6 +796,22 @@ static void glutInitDisplay(int *argcp, char **argv)
 }
 #endif
 
+// The g3 engine's movies: its player decodes a picture once the movie's clock
+// is past the decoder's position. The cabinet's libtheora (2004) starts at -1,
+// so the first picture is there at once; libtheora 1.x starts at 0, which
+// counts as 1/30 s: until then the movie shows its empty textures, plain green
+// (Big Buck World's replays, issue #65). The decoder starts at -1 with any.
+static int (*theoraDecodeInitReal)(void *, void *);
+
+static int theoraDecodeInit(void *state, void *info)
+{
+    const int64_t before = -1;
+    int ret = theoraDecodeInitReal(state, info);
+    if (ret == 0)
+        memcpy((uint8_t *)state + 4, &before, sizeof(before)); // theora_state.granulepos
+    return ret;
+}
+
 // A fixedFrame game's window (SDL_SetVideoMode, from its imports) is opened
 // at [Display]'s size, whatever size the game draws at (see rtInstallVideo).
 void *rtFrameOverride(const char *name)
@@ -809,6 +826,15 @@ void *rtFrameOverride(const char *name)
     if (g && !strcmp(name, "glutInit"))
         return (void *)glutInitDisplay;
 #endif
+    if (g && !g->envelopeGot && !strcmp(name, "theora_decode_init"))
+    {
+#ifdef _WIN32
+        *(void **)&theoraDecodeInitReal = bridgeResolveSymbol(name);
+#else
+        *(void **)&theoraDecodeInitReal = dlsym(RTLD_NEXT, name);
+#endif
+        return theoraDecodeInitReal ? (void *)theoraDecodeInit : NULL;
+    }
     if (g && g->glutGameModeWindow && !strcmp(name, "glutEnterGameMode"))
         return (void *)enterGameMode;
     if (g && g->glutGameModeWindow && !strcmp(name, "glutGameModeString"))

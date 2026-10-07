@@ -1,6 +1,14 @@
+#include <stdint.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <sys/mman.h>
+#endif
 #include "rtGame.h"
 #include "../config/config.h"
 #include "../hardware/lindbergh/jvs.h"
+#include "../log/log.h"
 #include "cruisnblast/cbImports.h"
 #include "galagaassault/gaImports.h"
 #include "pacman/pmImports.h"
@@ -528,6 +536,142 @@ static const RtStub t4Stubs[] = {{"TracerGuard", 1}, {"DiagCheckAllFiles", 0}, {
 
 static const RtPathAlias t4RootAliases[] = {{"/T4User", "T4User"}, {NULL, NULL}};
 
+// ---------------------------------------------------------------------------
+// Big Buck World (g3 engine), v1.20: built like Terminator Salvation, with
+// its HASP library's trace strings naming the API functions. Its recorded
+// dongle answers are named by the first 32 input bytes.
+
+static const RtSymbol bbwSymbols[] = {
+    {"hasp_login", 0x0839d3d0},
+    {"hasp_logout", 0x0839d470},
+    {"hasp_encrypt", 0x0839d55c},
+    {"hasp_decrypt", 0x0839d648},
+    {"hasp_free", 0x0839dc8c},
+    {"hasp_get_sessioninfo", 0x0839df50},
+    {"hasp_read", 0x0839e1c8},
+    {"hasp_write", 0x0839e294},
+    {"TracerGuard", 0x082dea6a},
+    // Checked from the main loop: the tracer parent is alive and tracing.
+    {"TracerCheck", 0x082ded09},
+    {"DiagCheckAllFiles", 0x080ff8c0},
+    // Opens the glut window: (width, height, fullscreen).
+    {"OpenWindow", 0x0807fa00},
+    // Selects the video mode table entry (as in Terminator Salvation).
+    {"SetVideoMode", 0x0808a970},
+    // Input: the JAMMA board's poll, run each frame, the board API and the
+    // input event queue (event, data).
+    {"JammaPoll", 0x080587d0},
+    {"JammaOp", 0x08209462},
+    {"PostInputEvent", 0x08058cd0},
+    // IR gun manager: gun connected, no signal, aim (as Terminator
+    // Salvation's).
+    {"GunConnected", 0x083d6333},
+    {"GunNoSignal", 0x083d861f},
+    {"GunAim", 0x083d862f},
+    // Its count of a gun's trigger pulls, read with IR guns only: the game
+    // shoots at the aim (and posts the board's events for it) when it
+    // changes. Not the cabinet type here: kept for reference.
+    {"GunTrigger", 0x083d8c58},
+    {NULL, 0},
+};
+
+// Board guns (the cabinet type the dongle selects): the board reports the
+// position (event 0x3f, the gun's number as its id) and the shot, as the
+// game's own IR gun path (0x8160d59) turns an IR shot into them: 0x12 then
+// 0x0e for the first gun, 0x14 then 0x24 for the second (the board's
+// handler, 0x80597f0, takes its shot events from 0x8529e18: 0x0e, 0x10,
+// 0x24, 0x26). Nothing on the trigger's release: 0x0f is the first gun's
+// reload.
+static const RtJammaGun bbwGuns[] = {
+    {PLAYER_1, ANALOGUE_1, ANALOGUE_2, 0x0e, 0x12, 0},
+    {PLAYER_2, ANALOGUE_3, ANALOGUE_4, 0x24, 0x14, 0},
+};
+
+static const RtStub bbwStubs[] = {
+    {"TracerGuard", 1},
+    {"TracerCheck", 0},
+    {"DiagCheckAllFiles", 0},
+    {"GunConnected", 1},
+    {"GunNoSignal", 0},
+    {NULL, 0},
+};
+
+static const RtPathAlias bbwRootAliases[] = {{"/bbwuser", "bbwuser"}, {NULL, NULL}};
+
+// The g3 engine's model draw, in Big Buck World and Safari: it reads the
+// object's flags once, at its start, then tests the model against the view.
+// One back in view has its "culled" flag (0x2000) cleared in the object only,
+// and the test just after, of the flags read before, still skips it. So at
+// each cut to another camera, the first frame lacked all that the last camera
+// did not see: a bit of landscape before the initials' room (issue #65). The
+// test ("testl $0x2000,copy(%ebp)") reads the object's own flags instead:
+// "testb $0x20,0x11(%ebx)".
+static void g3DrawInView(uintptr_t address, int32_t copy)
+{
+    static const uint8_t fixed[10] = {0xf6, 0x43, 0x11, 0x20, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90};
+    const uint32_t culled = 0x2000;
+    uint8_t *p = (uint8_t *)address;
+    uintptr_t page = address & ~(uintptr_t)0xfff;
+
+    if (p[0] != 0xf7 || p[1] != 0x85 || memcmp(p + 2, &copy, 4) != 0 || memcmp(p + 6, &culled, 4) != 0)
+    {
+        log_warn("Raw Thrills: no model draw code at %p", (void *)p);
+        return;
+    }
+#ifdef _WIN32
+    DWORD old;
+    if (!VirtualProtect((void *)page, 0x2000, PAGE_EXECUTE_READWRITE, &old))
+        return;
+    memcpy(p, fixed, sizeof(fixed));
+    VirtualProtect((void *)page, 0x2000, old, &old);
+#else
+    if (mprotect((void *)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+        return;
+    memcpy(p, fixed, sizeof(fixed));
+    mprotect((void *)page, 0x2000, PROT_READ | PROT_EXEC);
+#endif
+}
+
+// The menus' shot marks (p1b2d, p2b2d): their gun handlers put them at
+// (x / 10, (height - y) / 10) of the 64x48 2D camera, the shot in the
+// board's 640x480 units but the height the video mode's, 480 on the cabinet.
+// At [Display]'s (setMode) the marks are above the screen: each of these
+// "mov 0x8bbd502,%cx" (or %bx) reads the board's height instead. The other
+// readers of the mode's height (viewport, aspect) keep it.
+static const uint16_t bbwMarkHeight = 480;
+
+static void bbwInstall(const RtGame *game)
+{
+    static const uintptr_t reads[] = {0x081acb8b, 0x081ace2b, 0x081ad049, 0x081ad2b9, 0x081ade3c,
+                                      0x081ae08b, 0x081ae381, 0x081ae5cb, 0x081aea9e, 0x081b74f5};
+    const uint32_t modeHeight = 0x08bbd502, markHeight = (uint32_t)(uintptr_t)&bbwMarkHeight;
+
+    (void)game;
+    g3DrawInView(0x08082130, -0xd8);
+    for (size_t i = 0; i < sizeof(reads) / sizeof(reads[0]); i++)
+    {
+        uint8_t *p = (uint8_t *)reads[i];
+        uintptr_t page = (uintptr_t)p & ~(uintptr_t)0xfff;
+        if (p[0] != 0x66 || p[1] != 0x8b || memcmp(p + 3, &modeHeight, 4) != 0)
+        {
+            log_warn("Big Buck World: no shot mark code at %p", (void *)p);
+            continue;
+        }
+#ifdef _WIN32
+        DWORD old;
+        if (!VirtualProtect((void *)page, 0x2000, PAGE_EXECUTE_READWRITE, &old))
+            continue;
+        memcpy(p + 3, &markHeight, 4);
+        VirtualProtect((void *)page, 0x2000, old, &old);
+#else
+        if (mprotect((void *)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+            continue;
+        memcpy(p + 3, &markHeight, 4);
+        mprotect((void *)page, 0x2000, PROT_READ | PROT_EXEC);
+#endif
+    }
+}
+
 // Pac-Man Chomp Mania (statically linked SDL 1.2), v1.28C: Galaga Assault's
 // RIO layer and switch numbers, one player.
 
@@ -813,6 +957,48 @@ static const RtGame rtGames[] = {
         .gunButtonSymbol = "GunButton",
         .gunButtonPresses = {[3] = BUTTON_3},
         .gunButtonReleases = {[4] = BUTTON_3},
+    },
+    {
+        .crc32 = BIG_BUCK_WORLD_RT,
+        .envelopeSelfSlot = -1,
+        .symbols = bbwSymbols,
+        .haspFeature = 0xffff0000,
+        .haspMemoryFileId = 0xfff2,
+        .haspAnswers = "hasp",
+        .haspAnswerKeySize = 32,
+        .stubs = bbwStubs,
+        .rootPath = "/g3",
+        .rootAliases = bbwRootAliases,
+        .install = bbwInstall,
+        // "push %ebp; mov %esp,%ebp; sub $0x8,%esp"
+        .setModeSymbol = "SetVideoMode",
+        .setModePrologue = 6,
+        .modePointer = 0x08bbcccc,
+        // "push %ebp; mov %esp,%ebp; push %edi; push %esi; push %ebx"
+        .windowOpenSymbol = "OpenWindow",
+        .windowOpenPrologue = 6,
+        .jammaPollSymbol = "JammaPoll",
+        // "push %ebp; mov %esp,%ebp; push %edi; push %esi; push %ebx; mov $0x8baba40,%edi"
+        .jammaPollPrologue = 11,
+        .jammaOpSymbol = "JammaOp",
+        // "push %ebp; mov %esp,%ebp; push %esi; push %ebx; sub $0x70,%esp"
+        .jammaOpPrologue = 8,
+        .jammaSwitches = jammaSwitches,
+        .postEventSymbol = "PostInputEvent",
+        .jammaGuns = bbwGuns,
+        .jammaGunCount = sizeof(bbwGuns) / sizeof(bbwGuns[0]),
+        .gunPositionEvent = 0x3f,
+        .gunWidth = 640,
+        .gunHeight = 480,
+        // The calibration's requests (0x8108b8e), with its targets at 0x8b56560.
+        .jammaGunCalibrateOp = 0x16,
+        .jammaGunCalibrationModeOp = 0x19,
+        .gunAimSymbol = "GunAim",
+        .gunAimWidth = 800,
+        .gunAimHeight = 600,
+        .offScreenButton = 1,
+        // A 4:3 game: with black bars on a wide screen (see RtGame).
+        .frameAspect = {4, 3},
     },
 };
 
