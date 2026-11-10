@@ -7,6 +7,7 @@
 #endif
 #undef __x86_64__
 
+#include <ctype.h>
 #include <dirent.h>
 #include <libgen.h>
 #include <stdio.h>
@@ -113,6 +114,9 @@ void ConvertPath(char *dst, const char *src, size_t size)
     // (the IGS boards' devices, opened and never read: Windows' null device)
     if (!strcmp(src, "/dev/null"))
         src = "NUL";
+    // (a drive's path made to start with a slash for sqlite: The Act)
+    if (src[0] == '/' && isalpha((unsigned char)src[1]) && src[2] == ':')
+        src++;
     strncpy(dst, src, size - 1);
     dst[size - 1] = '\0';
 

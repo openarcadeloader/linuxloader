@@ -42,6 +42,14 @@ class ElfLoader
         m_IsSharedObject = isSO;
     }
 
+    // A library its symbols stay in (dlopen's RTLD_LOCAL): not exported to
+    // the others, and its own references bound to its own first. The Act's
+    // sequences each load a game_Linux.dll defining the same names.
+    void SetIsPrivate(bool isPrivate)
+    {
+        m_IsPrivate = isPrivate;
+    }
+
     // The game's main-thread stack (the Linux stack Execute builds before
     // jumping to the entry point): Raw Thrills wants more than the 8 MB
     // default, as the Linux launcher's limit (see rawthrills/rtLaunch.c).
@@ -99,6 +107,8 @@ class ElfLoader
 
     ELFIO::elfio *m_Elfio;
     bool m_IsSharedObject = false;
+    bool m_IsPrivate = false;
+    std::unordered_map<std::string, void *> m_OwnSymbols; // a private library's
     bool m_InitRun = false;
     bool m_Relocated = false;
     bool m_Initialized = false;

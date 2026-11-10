@@ -96,7 +96,7 @@ namespace LibcBridge
     struct tm32 *bridgeGmtime(const int32_t *timep);
     size_t bridgeStrftime(char *s, size_t maxsize, const char *format, const struct tm *timeptr);
     void bridgeFtime(struct timeb *tp);
-    double bridgeDifftime(time_t time1, time_t time2);
+    double bridgeDifftime(int32_t time1, int32_t time2);
 
     void bridgeAbort();
     void bridgeExit(int status);

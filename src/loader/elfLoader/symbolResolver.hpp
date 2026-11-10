@@ -95,6 +95,12 @@ class SymbolResolver
     void *NativeLoaderByName(const std::string &fileName);
     bool IsNativeLoaderHandle(void *handle);
     void *FindInNativeLoader(void *handle, const std::string &symbolName);
+    // A Linux library opened by its path, whatever its name, its symbols
+    // its own (ElfLoader::SetIsPrivate): its handle, or nullptr. The same
+    // one while it is open; loaded anew (its data as in the file) after
+    // its last close, which leaves the old one in memory.
+    void *OpenPrivateLibrary(const std::string &path);
+    void ClosePrivateLibrary(void *handle);
 
     // The main executable's copies of the libraries' objects (R_386_COPY):
     // recorded as made, then the libraries already relocated pointed at
@@ -129,6 +135,12 @@ class SymbolResolver
     std::vector<std::pair<std::string, uint32_t *>> m_MainImports; // The main executable's function imports (name, GOT slot)
     std::vector<std::string> m_LoadedNativeNames; // Already loaded Linux SOs, by file name
     std::unordered_map<std::string, ElfLoader *> m_NativeByName; // Their loaders, by file name
+    struct PrivateLibrary
+    {
+        ElfLoader *loader;
+        int opens;
+    };
+    std::unordered_map<std::string, PrivateLibrary> m_PrivateLibraries; // Open ones, by path
     std::vector<std::pair<uintptr_t, std::string>> m_PendingSOPatches; // Deferred SO patches (base, path)
     std::unordered_map<std::string, ElfCopy> m_Copies; // The main executable's R_386_COPY objects, by name
 
@@ -157,6 +169,11 @@ extern "C"
     // Loads a Linux shared object (or its mapped DLL) by name, as a
     // DT_NEEDED: 1 when it is natively loaded afterwards.
     int bridgeLoadNativeLibrary(const char *filename);
+    // A Linux library opened by its path under any name (The Act's
+    // game_Linux.dll), its symbols its own: its handle, or NULL.
+    void *bridgeOpenPrivateLibrary(const char *filename);
+    void *bridgePrivateSymbol(void *handle, const char *symbol);
+    void bridgeClosePrivateLibrary(void *handle);
     void *bridgeDlopenHandle(const char *filename);
     void *bridgeDlsymHandle(void *handle, const char *symbol);
     void EnsureLibGccLoaded();

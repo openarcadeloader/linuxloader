@@ -880,7 +880,9 @@ extern "C"
         {
             pathname += 1;
         }
-        return _unlink(pathname);
+        char winPath[MAX_PATH];
+        ConvertPath(winPath, pathname, MAX_PATH);
+        return _unlink(winPath);
     }
 
     int bridgeRename(const char *oldpath, const char *newpath)

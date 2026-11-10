@@ -883,6 +883,70 @@ void bridgeLoadNeededLibrary(const char *filename)
     ElfLoader::RegisterAllEhFrames();
 }
 
+void *SymbolResolver::OpenPrivateLibrary(const std::string &path)
+{
+    auto it = m_PrivateLibraries.find(path);
+    if (it != m_PrivateLibraries.end())
+    {
+        it->second.opens++;
+        return it->second.loader;
+    }
+    char magic[4] = {0};
+    std::ifstream file(path.c_str(), std::ios::binary);
+    if (!file.read(magic, 4) || memcmp(magic, "\x7f" "ELF", 4))
+        return nullptr;
+    file.close();
+
+    ElfLoader *loader = new ElfLoader();
+    loader->SetIsSharedObject(true);
+    loader->SetIsPrivate(true);
+    if (!loader->Load(path))
+    {
+        log_error("Failed to natively load Linux library: %s", path.c_str());
+        delete loader;
+        return nullptr;
+    }
+    m_NativeLoaders.push_back(loader);
+    m_PrivateLibraries[path] = {loader, 1};
+    ProcessAllRelocations();
+    PatchAllSOs();
+    RunAllInits();
+    ElfLoader::RegisterAllEhFrames();
+    log_info("Loaded Linux library with its own symbols: %s", path.c_str());
+    return loader;
+}
+
+void SymbolResolver::ClosePrivateLibrary(void *handle)
+{
+    for (auto it = m_PrivateLibraries.begin(); it != m_PrivateLibraries.end(); ++it)
+        if (it->second.loader == handle)
+        {
+            if (--it->second.opens == 0)
+                m_PrivateLibraries.erase(it);
+            return;
+        }
+}
+
+void *bridgeOpenPrivateLibrary(const char *filename)
+{
+    char winPath[MAX_PATH];
+    std::lock_guard<std::recursive_mutex> lock(libraryLoadLock);
+    ConvertPath(winPath, filename, sizeof(winPath));
+    return SymbolResolver::GetInstance().OpenPrivateLibrary(winPath);
+}
+
+void *bridgePrivateSymbol(void *handle, const char *symbol)
+{
+    std::lock_guard<std::recursive_mutex> lock(libraryLoadLock);
+    return symbol ? SymbolResolver::GetInstance().FindInNativeLoader(handle, symbol) : nullptr;
+}
+
+void bridgeClosePrivateLibrary(void *handle)
+{
+    std::lock_guard<std::recursive_mutex> lock(libraryLoadLock);
+    SymbolResolver::GetInstance().ClosePrivateLibrary(handle);
+}
+
 int bridgeLoadNativeLibrary(const char *filename)
 {
     const char *slash = strrchr(filename, '/');

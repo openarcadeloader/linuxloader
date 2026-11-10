@@ -1609,7 +1609,8 @@ namespace LibcBridge
         out->dstflag = now.dstflag;
     }
 
-    double bridgeDifftime(time_t time1, time_t time2)
+    // The game's time_t is 32 bits (MinGW's is 64).
+    double bridgeDifftime(int32_t time1, int32_t time2)
     {
         log_trace("Intercepted difftime");
         return difftime(time1, time2);
@@ -2381,7 +2382,8 @@ namespace LibcBridge
 
     // SDL's own loader, which SDL_mixer uses for its decoders (Jurassic
     // Park's linked-in one: libvorbisfile.so.3): a Linux library name goes
-    // to the ELF loader, the rest to the SDL DLL's.
+    // to the ELF loader, as does a Linux library under another name (The
+    // Act's sequences' game_Linux.dll), the rest to the SDL DLL's.
 
     void *bridgeSdlLoadObject(const char *sofile)
     {
@@ -2391,6 +2393,8 @@ namespace LibcBridge
                 return &nativeSdlObject;
             log_warn("SDL_LoadObject: no Linux library %s", sofile);
         }
+        else if (void *own = sofile ? bridgeOpenPrivateLibrary(sofile) : NULL)
+            return own;
         return realSdlLoadObject ? realSdlLoadObject(sofile) : NULL;
     }
 
@@ -2398,12 +2402,16 @@ namespace LibcBridge
     {
         if (handle == &nativeSdlObject)
             return bridgeFindNativeSymbol(name);
+        if (SymbolResolver::GetInstance().IsNativeLoaderHandle(handle))
+            return bridgePrivateSymbol(handle, name);
         return realSdlLoadFunction ? realSdlLoadFunction(handle, name) : NULL;
     }
 
     void bridgeSdlUnloadObject(void *handle)
     {
-        if (handle != &nativeSdlObject && realSdlUnloadObject)
+        if (SymbolResolver::GetInstance().IsNativeLoaderHandle(handle))
+            bridgeClosePrivateLibrary(handle);
+        else if (handle != &nativeSdlObject && realSdlUnloadObject)
             realSdlUnloadObject(handle);
     }
 

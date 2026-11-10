@@ -20,6 +20,7 @@ extern "C" void llProfileModule(const char *path, uint32_t base, uint32_t size);
 #include <winnt.h>
 #include <psapi.h>
 
+extern "C" int isCecropiaGame(void); // cecropia/cecropia.c
 
 namespace GsTls
 {
@@ -547,6 +548,11 @@ bool ElfLoader::LoadDependencies()
         // uClibc's (The Act's executable): the same C library bridge. Only
         // there: the IGS uClibc games (EZ Touch, PM Kids...) load their own
         // lib/libc.so.0, whose __uClibc_start_main the bridge has not.
+        if (isCecropiaGame())
+        {
+            SymbolResolver::GetInstance().RegisterLibrary("libc.so.0", "INTERNAL");
+            SymbolResolver::GetInstance().RegisterLibrary("libm.so.0", "INTERNAL");
+        }
 
         SymbolResolver::GetInstance().RegisterLibrary("libpthread.so", "INTERNAL");
         SymbolResolver::GetInstance().RegisterLibrary("libpthread.so.0", "INTERNAL");
@@ -999,7 +1005,15 @@ bool ElfLoader::ProcessRelocations()
                     if (!symbolName.empty())
                     {
                         std::string moduleName;
-                        void *resolvedFunc = SymbolResolver::GetInstance().ResolveSymbol(symbolName, &moduleName);
+                        void *resolvedFunc = nullptr;
+                        auto own = m_OwnSymbols.find(symbolName);
+                        if (own != m_OwnSymbols.end())
+                        {
+                            resolvedFunc = own->second;
+                            moduleName = "the library itself";
+                        }
+                        else
+                            resolvedFunc = SymbolResolver::GetInstance().ResolveSymbol(symbolName, &moduleName);
 
                         if (resolvedFunc)
                         {
@@ -1138,6 +1152,11 @@ bool ElfLoader::ExportSymbols()
                 (type == STT_FUNC || type == STT_OBJECT || type == 10 || label))
             {
                 void *symbolAddr = reinterpret_cast<void *>(value + m_LoadBias);
+                if (m_IsPrivate)
+                {
+                    m_OwnSymbols.emplace(symbolName, symbolAddr);
+                    continue;
+                }
                 SymbolResolver::GetInstance().RegisterNativeSymbol(symbolName, symbolAddr);
 
                 size_t atPos = symbolName.find('@');
@@ -1149,6 +1168,9 @@ bool ElfLoader::ExportSymbols()
             }
         }
     }
+
+    if (m_IsPrivate)
+        return true;
 
     log_info("Exporting static symbols for findStaticFnAddr...");
     section *symSec = nullptr;
