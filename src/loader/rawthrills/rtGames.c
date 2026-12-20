@@ -1921,6 +1921,7 @@ static const RtGame rtGames[] = {
     },
     {
         .crc32 = BIG_BUCK_HUNTER_PRO_RT,
+        .frameDraw = rtJammaCrosshairFrameDraw,
         .fileCrc32 = 0x0a5b0341,
         .rockeyTextStart = 0x0804ad80,
         .rockeyTextSize = 0x937c0,
@@ -1949,6 +1950,7 @@ static const RtGame rtGames[] = {
     },
     {
         .crc32 = BIG_BUCK_SAFARI_RT,
+        .frameDraw = rtJammaCrosshairFrameDraw,
         // Mode 700 in the dump: the launcher's copy is executable.
         .fileCrc32 = 0x1cca4025,
         .envelopeSelfSlot = -1,
