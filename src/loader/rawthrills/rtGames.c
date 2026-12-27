@@ -2181,6 +2181,37 @@ static void bbsInstall(const RtGame *game)
     }
 }
 
+// Real Steel (Play Mechanix, 2012, g3 engine): one punch button, which also
+// starts, on the g3 games' JAMMA board; its data plain (see rtRs.c).
+static const RtPathAlias rsRootAliases[] = {{"/rsuser", "rsuser"}, {NULL, NULL}};
+static const RtSymbol rsSymbols[] = {
+    {"JammaPoll", 0x08058560},
+    {"JammaOp", 0x0816cb09},
+    {"JammaLoop", 0x0816e3bd},
+    // The input event queue (event, data, time), and its clock (ms).
+    {"PostInputEvent", 0x08058a80},
+    {"GameClock", 0x08287049},
+    // The RIO board's report of a ticket dispenser (output, 1, tickets left,
+    // time), and what each has left to give (int[2]).
+    {"RIO_TicketEvent", 0x080b1570},
+    {"RIO_TicketsLeft", 0x08580480},
+    // Starts the thread looking for the HASP key: 0 when started.
+    {"DongleCheck", 0x08117aa0},
+    {NULL, 0},
+};
+static const RtStub rsStubs[] = {{"JammaLoop", 0}, {"DongleCheck", 0}, {NULL, 0}};
+// The punch is rtRs.c's (the board's start switch, 5, has no time).
+static const RtIoInput rsSwitches[] = {
+    {RT_IO_SWITCH, PLAYER_1, T4_SERVICE, BUTTON_SERVICE},
+    {RT_IO_SWITCH, SYSTEM, T4_TEST, BUTTON_TEST},
+    {RT_IO_SWITCH, PLAYER_1, T4_VOLUME_UP, BUTTON_UP},
+    {RT_IO_SWITCH, PLAYER_1, T4_VOLUME_DOWN, BUTTON_DOWN},
+    {RT_IO_COIN, 0, T4_COIN0, 0},
+    {RT_IO_COIN, 1, T4_COIN1, 0},
+    {RT_IO_SWITCH, PLAYER_2, T4_COIN0, BUTTON_6}, // the gamepad's Back
+    {RT_IO_END, 0, 0, 0},
+};
+
 static const RtPathAlias sbbRootAliases[] = {{"/sbbuser", "sbbuser"}, {NULL, NULL}};
 static const RtSymbol sbbSymbols[] = {
     {"JammaPoll", 0x0804c7d0},
@@ -2201,6 +2232,34 @@ static const RtPathAlias ttPathAliases[] = {
 };
 
 static const RtGame rtGames[] = {
+    {
+        .crc32 = REAL_STEEL_RT,
+        // Mode 644 in the dump: the launcher's copy is executable.
+        .fileCrc32 = 0xf5888912,
+        .envelopeSelfSlot = -1,
+        .rootPath = "/g3",
+        .rootAliases = rsRootAliases,
+        .symbols = rsSymbols,
+        .stubs = rsStubs,
+        .install = rtRsInstall,
+        .jammaPollSymbol = "JammaPoll",
+        // "push %ebp; mov $0xffffffff,%eax; mov %esp,%ebp"
+        .jammaPollPrologue = 8,
+        .jammaOpSymbol = "JammaOp",
+        // "push %ebp; mov %esp,%ebp; push %esi; push %ebx; sub $0x70,%esp"
+        .jammaOpPrologue = 8,
+        .jammaSwitches = rsSwitches,
+        .desktopKey = rtRsDesktopKey,
+        .ioFrame = rtRsIoFrame,
+        .glutGameModeWindow = 1,
+        // It binds its render textures and the window through them.
+        .exeGlxGetProcAddress = 1,
+        // Drawn on its side in the cabinet's 1024x768 (utils/run_game).
+        .frameTurn = 1,
+        .frameTurnWidth = 1024,
+        .frameTurnHeight = 768,
+        .sizeArgument = "-r%dx%d",
+    },
     {
         .crc32 = SPONGEBOB_BOWLING_RT,
         .fileCrc32 = 0xf96d95cc,
