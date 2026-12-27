@@ -73,6 +73,11 @@ int64_t clockNow()
 
 void frameTiming()
 {
+#ifdef _WIN32
+    // Paced by the screen ([Display] VSYNC, see vsync.c).
+    if (vsyncFrame())
+        return;
+#endif
     // Paths that never ran initMain's initFpsLimiter (Raw Thrills): start
     // timing here.
     if (!fpsLimit.targetFrameTime)
