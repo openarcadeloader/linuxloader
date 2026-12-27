@@ -1727,16 +1727,24 @@ static SYSV const char *glxGetClientString(void *d, int name)
     (void)d;
     return name == 1 ? "linuxloader64" : name == 2 ? "1.4" : glxQueryExtensionsString(d, 0);
 }
+// [Display] VSYNC: a game turning the synchronisation off (0, or adaptive: below) keeps it.
+static int swapInterval(int interval)
+{
+    static int vsync = -1;
+    if (vsync < 0)
+        vsync = lxIniInt("Display", "VSYNC", 0) > 0;
+    return vsync && interval < 1 ? 1 : interval;
+}
 static SYSV void glxSwapIntervalEXT(void *d, Drawable id, int interval)
 {
     (void)d; (void)id;
     if (wglSwapIntervalEXT)
-        wglSwapIntervalEXT(interval);
+        wglSwapIntervalEXT(swapInterval(interval));
 }
 static SYSV int glxSwapIntervalMESA(unsigned interval)
 {
     if (wglSwapIntervalEXT)
-        wglSwapIntervalEXT((int)interval);
+        wglSwapIntervalEXT(swapInterval((int)interval));
     return 0;
 }
 static SYSV void *glxGetCurrentContext(void) { return currentContext; }
