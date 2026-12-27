@@ -535,6 +535,10 @@ void rtWofInstall(const RtGame *game) __attribute__((weak));
 void rtDongleRecordInstall(void);
 void rtIceInstall(const RtGame *game) __attribute__((weak));
 const struct FrameLayout *rtIceFrameLayout(int windowWidth, int windowHeight) __attribute__((weak));
+// Real Steel's punch button (rtRs.c), the same way.
+void rtRsInstall(const RtGame *game) __attribute__((weak));
+void rtRsIoFrame(struct JVSIO *io) __attribute__((weak));
+int rtRsDesktopKey(int key, int special, int held) __attribute__((weak));
 // Monopoly's shader prefix and spinner (rtMono.c), the same way.
 void rtMonoInstall(const RtGame *game) __attribute__((weak));
 void rtMonoIoFrame(struct JVSIO *io) __attribute__((weak));
