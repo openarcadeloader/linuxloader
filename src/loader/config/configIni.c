@@ -44,6 +44,8 @@ int createDefaultIni(const char *filePath)
     fprintf(file, "# Set to false if you don't want to limit the FPS\n");
     fprintf(file, "FPS_LIMITER_ENABLED = %s\n\n", defaults.fpsLimiter ? "true" : "false");
     fprintf(file, "# Set the target FPS (will only work if FPS_LIMITER_ENABLED = 1)\nFPS_TARGET = %.1f\n\n", defaults.fpsTarget);
+    fprintf(file, "# Set to true to show each frame on a refresh of the screen, without tearing (Windows only)\n");
+    fprintf(file, "VSYNC = %s\n\n", defaults.vsync ? "true" : "false");
     fprintf(file, "# Set to true to enable the FPS overlay\n");
     fprintf(file, "FPS_OVERLAY_ENABLED = %s\n\n", defaults.fpsOverlayEnabled ? "true" : "false");
     fprintf(file, "# Set the position of the FPS overlay (0: TOP_LEFT, 1: TOP_RIGHT, 2: BOTTOM_LEFT, 3: BOTTOM_RIGHT)\n");

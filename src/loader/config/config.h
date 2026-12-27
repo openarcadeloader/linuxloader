@@ -417,6 +417,7 @@ typedef struct
     int seats; // games drawing a screen per seat side by side: the seats shown (0: the game's default)
     int fpsLimiter;
     float fpsTarget;
+    int vsync;
     int lgjRenderWithMesa;
     int ramboGunsSwitch;
     int harleyAnalogRemap;

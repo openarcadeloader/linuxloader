@@ -17,6 +17,9 @@ int64_t clockNow();
 void fpsLimiter(FpsLimit *stats);
 double calculateFps();
 void frameTiming();
+#ifdef _WIN32
+bool vsyncFrame(void);
+#endif
 
 void fpsOverlayUpdateFps(double fps);
 void fpsOverlayToggleVisibility(void);
