@@ -39,6 +39,7 @@ linuxloader\
   run-mono.bat      games\Monopoly Arcade\
   run-kfp.bat       games\Kung Fu Panda\
   run-ice.bat       games\Ice Age Icebreaker\
+  run-rs.bat        games\RealSteel\
   run-tc.bat        games\Tokyo Cop\
   run-rr.bat        games\Ring Riders\ (the whole disk)
   run-gctr.bat      games\Gaelco Championship Tuning Race\ (the whole disk)

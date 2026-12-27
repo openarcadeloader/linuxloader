@@ -31,6 +31,7 @@ static const GameData gameData[] = {
     {MOTOGP_RT, "MotoGP", "motogp", "Raw Thrills", "RT-MGP", "2016", "1360x768", NOT_WORKING, NO_JVS_IO, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {DOODLE_JUMP_RT, "Doodle Jump", "doodle-jump", "ICE", "ICE-DJ", "2012", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {ICE_AGE_ICEBREAKER_RT, "Ice Age: Icebreaker", "ice-age-icebreaker", "ICE", "ICE-IA", "2013", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
+    {REAL_STEEL_RT, "Real Steel", "real-steel", "Raw Thrills", "RT-RS", "2012", "768x1024", WORKING, NO_JVS_IO, DIGITAL, 768, 1024, -1, 0, 0, 0, 0, 0, 0, RED},
     {TIPPIN_BLOKS_RT, "Tippin' Bloks", "tippin-bloks", "ICE", "ICE-TB", "2018", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {TARGET_TERROR_GOLD_RT, "Target: Terror Gold", "target-terror-gold", "Raw Thrills", "RT-TTG", "2004", "640x480", WORKING, NO_JVS_IO, SHOOTING, 640, 480, -1, 0, 0, 0, 0, 0, 0, RED},
     {NIRIN_ES1, "Nirin", "nirin", "Namco ES1", "NRN100", "2009", "1360x768", WORKING, NAMCO_NA_JV, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
