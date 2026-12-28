@@ -17,6 +17,9 @@ them (Batocera v43):
   gcc -m32 -O2 -fPIC -D_FILE_OFFSET_BITS=64 -fno-stack-protector -shared
   -Wl,-soname,libbz2.so.1 -s -o libbz2.so.1 blocksort.c huffman.c crctable.c randtable.c
   compress.c decompress.c bzlib.c
+- libpcsclite.so.1: pcsc-lite 1.9.5 (BSD licence, libpcsclite.copyright), linked by Virtua
+  Fighter 5's later versions (vf5e, vf5r, vf5fsa2): desktops often lack the 32-bit one, Batocera has its own. Ubuntu
+  22.04's libpcsclite1 1.9.5-3ubuntu1 (i386), unmodified.
 - libavformat.so.50, libavcodec.so.51, libavutil.so.49: The Act's movies, FFmpeg 2006's API
   on a minimal FFmpeg 7.1.1 (LGPL-2.1 or later); libsqlite3.so.0: sqlite 3.47 (public
   domain); libc.so.0, libm.so.0: uClibc's names over glibc. Built by
