@@ -175,6 +175,20 @@ __attribute__((force_align_arg_pointer)) static int gameCondTimedwait(pthread_co
     return real(cond, mutex, &t);
 }
 
+// Its tasks' stacks (ITStartTask), 32 KB for the sound's: enough for the
+// cabinet's /dev/dsp, not for what stands in for it, SDL's sound and the
+// host's under it (ALSA, PipeWire), which run on the task that writes there.
+// Overrun, the game died without a word at its sound's start or later.
+#define MIN_STACK_SIZE (1024 * 1024)
+
+__attribute__((force_align_arg_pointer)) static int gameAttrSetstacksize(pthread_attr_t *attr, size_t size)
+{
+    static int (*real)(pthread_attr_t *, size_t);
+    if (!real)
+        *(void **)&real = importTarget("pthread_attr_setstacksize");
+    return real(attr, size < MIN_STACK_SIZE ? MIN_STACK_SIZE : size);
+}
+
 // std::ends, which the file store writes at the end of its paths (an
 // ostringstream's): a NUL inside the string, before the file name appended
 // to it, so that every file is opened as its directory. That store was
@@ -282,6 +296,7 @@ int itechInit(void)
 
     hookExecutableImport("signal", (void *)gameSignal);
     hookExecutableImport("pthread_cond_timedwait", (void *)gameCondTimedwait);
+    hookExecutableImport("pthread_attr_setstacksize", (void *)gameAttrSetstacksize);
     hookExecutableImport("XOpenDisplay", (void *)gameXOpenDisplay);
     detourFunction(g->startXServer, (void *)startXServer);
 
