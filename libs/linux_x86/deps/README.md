@@ -9,6 +9,11 @@ for hosts whose 32-bit library set lacks them (Batocera v43):
   their own copy (Panda Family).
 - libsndfile.so.1: libsndfile (LGPL-2.1), needed by the 32-bit libpulse: without it no
   32-bit game has sound.
+- libbz2.so.1: bzip2 1.0.8 (BSD-style licence, copyright 1996-2019 Julian R Seward), linked by
+  Ice Age: Icebreaker. From the unmodified source:
+  gcc -m32 -O2 -fPIC -D_FILE_OFFSET_BITS=64 -fno-stack-protector -shared
+  -Wl,-soname,libbz2.so.1 -s -o libbz2.so.1 blocksort.c huffman.c crctable.c randtable.c
+  compress.c decompress.c bzlib.c
 - libavformat.so.50, libavcodec.so.51, libavutil.so.49: The Act's movies, FFmpeg 2006's API
   on a minimal FFmpeg 7.1.1 (LGPL-2.1 or later); libsqlite3.so.0: sqlite 3.47 (public
   domain); libc.so.0, libm.so.0: uClibc's names over glibc. Built by
