@@ -1855,6 +1855,20 @@ __attribute__((force_align_arg_pointer)) static void shotSwapBuffers(void)
 
 // ---------------------------------------------------------------------------
 
+#ifndef _WIN32
+// The games' threads, 16 KB of stack for 5DX+'s sound streams: enough for the
+// cabinet's libc, not for the loader's file redirections (a path buffer of
+// 4 KB each) under fopen. Overrun, 5DX+ died as its attract movie's music opened.
+#define MIN_STACK_SIZE (256 * 1024)
+
+static int (*realAttrSetstacksize)(pthread_attr_t *, size_t);
+
+__attribute__((force_align_arg_pointer)) static int attrSetstacksize(pthread_attr_t *attr, size_t size)
+{
+    return realAttrSetstacksize(attr, size < MIN_STACK_SIZE ? MIN_STACK_SIZE : size);
+}
+#endif
+
 int namcoEs1Init(void)
 {
     const NamcoEs1Game *g = namcoEs1CurrentGame();
@@ -1862,6 +1876,9 @@ int namcoEs1Init(void)
         return -1;
 
     trace = getenv("NAMCO_JVS_TRACE") != NULL;
+#ifndef _WIN32
+    *(void **)&realAttrSetstacksize = hookExecutableImport("pthread_attr_setstacksize", (void *)attrSetstacksize);
+#endif
 
     // The analog channels' rest: steering centred, pedals released. initJVS
     // leaves them at 0, which is full left for the handle; the desktop keys

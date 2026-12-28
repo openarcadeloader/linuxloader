@@ -50,6 +50,11 @@ results saved and loaded again), the window scaled. Offline with [Network]
   FF_PERIODIC sine; a pad's strong motor). Friction is not played, as on
   Windows. `WMMT5_FFB_TRACE=1` logs the forces.
 
+- **Thread stacks** (2026-12-28): the sound streams' threads have 16 KB, too
+  little for the loader's file redirections under `fopen`: every boot died at
+  the attract movie (`MOV_PROMOTION.nub`). The ES1 games' threads get 256 KB at
+  least (`attrSetstacksize`).
+
 ## Online: Banapassport cards
 
 The cards need the cabinet online and linked to the store's terminal (the
@@ -69,8 +74,8 @@ loader ([Network] `WMMT4_SERVER = 0` keeps it offline):
   `0xbed6364`, 22002). The LAN hook shows them from 192.168.92.15; the
   cabinet then sends its game server requests to the terminal's HTTPS
   proxy, 192.168.92.15:50765, the loader's server. The terminal serial
-  question (E2407) stays answered (`0x83c1800`). `WMMT5_FREEPLAY=1`: free
-  play in the store settings.
+  question (E2407) stays answered (`0x83c1800`). `[Emulation]
+  FREEPLAY = 1`: free play in the store settings (`WMMT5_FREEPLAY`, 0 or 1, wins).
 - **Game server** (`namcoEs1Wmmt5Rpc.c`): a port of the Windows loader's
   (`namcoes3srv`: rpc.rs, records.rs, store.rs, 5DX+ field numbers, after
   Bayshore): users by access code, cars, story / versus / ghost results,
@@ -99,6 +104,15 @@ loader's own. What 5DX+ needed on Mesa (none of it acts on NVIDIA):
   nothing) go to the standard ones; `glRenderbufferStorageMultisampleCoverageNV`
   to the multisampled storage (the game does not call it).
 - `XInitThreads()` before the game's X connection.
+- **The last loading context off the window** (2026-12-28). The game binds a
+  fourth context to its window half a second after its first swap, and draws
+  nothing there with it. Mesa then takes the window's buffers on that thread
+  while another one swaps them, unguarded, and copied from an image already
+  freed (`dri2_blit_image`): about half of the headless boots crashed some 2
+  seconds after the launch. It showed as a jump to `0x50584500`: the loader's
+  SIGSEGV handler steps over an unknown fault a byte at a time, so the crash
+  seen is not the first one. A context bound once the game swaps gets a 16x16
+  pbuffer (`loadingDrawable`): 13 boots of 13.
 
 `WANGAN_SCALE_TRACE=1` logs the window, the configs and the contexts.
 
@@ -108,12 +122,6 @@ loader's own. What 5DX+ needed on Mesa (none of it acts on NVIDIA):
   the card: the big 3D car shows its far side through its body). Not
   fixed; the new-car screens and races are fine. Reproduces headless with a
   card that has cars.
-- **A boot in a few crashes while loading** (heap corruption, a jump to
-  `0x50584500` or `free(): ... corrupted`): four threads on the window's
-  buffers. With the game's own front-buffer drawing (no scaling) it did not
-  happen in 8 boots.
-  Headless (2026-12-28) it took about half of the boots, some 2 seconds after
-  the launch, at 1360x768 too.
 
 ## Controls
 

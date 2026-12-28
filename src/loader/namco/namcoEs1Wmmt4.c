@@ -1166,6 +1166,9 @@ static void shot(Display *dpy, GLXDrawable drawable)
 }
 
 static void (*realSwapBuffers)(Display *, GLXDrawable);
+#ifndef _WIN32
+static volatile int swapped; // (makeContextCurrent)
+#endif
 
 
 __attribute__((force_align_arg_pointer)) static void swapBuffers(Display *dpy, GLXDrawable drawable)
@@ -1187,6 +1190,9 @@ __attribute__((force_align_arg_pointer)) static void swapBuffers(Display *dpy, G
 #endif
     if (shotDir)
         shot(dpy, drawable);
+#ifndef _WIN32
+    swapped = 1;
+#endif
     realSwapBuffers(dpy, drawable);
     if (scaled)
         drawFrame(0, 0, FRAME_WIDTH, FRAME_HEIGHT, 1);
@@ -1694,13 +1700,71 @@ static void frameRebind(void)
 // all bound to the window): each draws into the window's back buffer, which
 // the swap shows. (The window's double-buffered config for them instead
 // broke Mesa's heap more often; only the render context on the back buffer
-// left the frame black.) Known: on Mesa a boot in a few still crashes while
-// loading (heap corruption, four threads on the window's buffers).
+// left the frame black.)
 static Bool (*realMakeContextCurrent)(Display *, GLXDrawable, GLXDrawable, GLXContext);
+
+#ifndef _WIN32
+// 5DX+'s last loading context, bound to the window half a second after the
+// first swap though it draws nothing there: Mesa then takes the window's
+// buffers on its thread while another one swaps them, not guarded, and copied
+// from one already freed (dri2_blit_image, a crash in about half the boots).
+// A context bound once the game swaps gets a small pbuffer of its own.
+static int loadingOffWindow; // (5DX+)
+
+static GLXDrawable loadingDrawable(Display *dpy, GLXContext c)
+{
+    static const int size[] = {GLX_PBUFFER_WIDTH, 16, GLX_PBUFFER_HEIGHT, 16, None};
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    static struct
+    {
+        GLXContext context;
+        GLXPbuffer pbuffer;
+    } known[8];
+    GLXPbuffer pbuffer = None;
+
+    pthread_mutex_lock(&lock);
+    for (int i = 0; i < 8; i++)
+    {
+        if (known[i].context == c)
+        {
+            pbuffer = known[i].pbuffer;
+            break;
+        }
+        if (known[i].context)
+            continue;
+        int id = 0, screen = 0, type = 0, n = 0;
+        glXQueryContext(dpy, c, GLX_FBCONFIG_ID, &id);
+        glXQueryContext(dpy, c, GLX_SCREEN, &screen);
+        const int wanted[] = {GLX_FBCONFIG_ID, id, None};
+        GLXFBConfig *configs = glXChooseFBConfig(dpy, screen, wanted, &n);
+        if (configs && n > 0 && !glXGetFBConfigAttrib(dpy, configs[0], GLX_DRAWABLE_TYPE, &type) &&
+            (type & GLX_PBUFFER_BIT))
+            pbuffer = glXCreatePbuffer(dpy, configs[0], size);
+        if (configs)
+            XFree(configs);
+        known[i].context = c;
+        known[i].pbuffer = pbuffer;
+        if (scaleTrace)
+            fprintf(stderr, "Wangan scale: context %p on a pbuffer (%#lx, config %#x)\n", (void *)c,
+                    (unsigned long)pbuffer, id);
+        break;
+    }
+    pthread_mutex_unlock(&lock);
+    return pbuffer;
+}
+#endif
 
 __attribute__((force_align_arg_pointer)) static Bool makeContextCurrent(Display *dpy, GLXDrawable draw, GLXDrawable read,
                                                                      GLXContext c)
 {
+#ifndef _WIN32
+    if (loadingOffWindow && swapped && c && gameWindow && draw == gameWindow)
+    {
+        GLXDrawable own = loadingDrawable(dpy, c);
+        if (own && realMakeContextCurrent(dpy, own, own, c))
+            return True;
+    }
+#endif
     Bool ok = realMakeContextCurrent(dpy, draw, read, c);
 #ifdef _WIN32
     if (ok && c && draw != None)
@@ -1816,6 +1880,9 @@ void namcoEs1Wangan(const char *title)
     scaleTraceGl = scaleTrace;
     if (title)
         windowTitle = title;
+#ifndef _WIN32
+    loadingOffWindow = title != NULL;
+#endif
     loadGlEntryPoints();
     *(void **)&realOpenDisplay = hookExecutableImport("XOpenDisplay", (void *)openDisplay);
 #ifdef _WIN32
