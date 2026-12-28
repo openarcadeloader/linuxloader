@@ -94,6 +94,14 @@ static void prependEnv(const char *name, const char *dir)
     setenv(name, buf, 1);
 }
 
+static void appendEnv(const char *name, const char *dir)
+{
+    const char *v = getenv(name);
+    char buf[8192];
+    snprintf(buf, sizeof(buf), "%s%s%s", v && *v ? v : "", v && *v ? ":" : "", dir);
+    setenv(name, buf, 1);
+}
+
 static void appendTunable(const char *tunable)
 {
     const char *v = getenv("GLIBC_TUNABLES");
@@ -482,7 +490,7 @@ static void runUnity(const char *gameDir, const Game64 *g)
 
 int main(int argc, char *argv[])
 {
-    char gameDir[PATH_MAX] = ".", config[PATH_MAX] = "", cwd[PATH_MAX], *slash;
+    char gameDir[PATH_MAX] = ".", config[PATH_MAX] = "", cwd[PATH_MAX], fallback[PATH_MAX + 32], *slash;
     ssize_t n;
     Game64 g;
 
@@ -538,6 +546,11 @@ int main(int argc, char *argv[])
     drop32("SPA_PLUGIN_DIR");
     drop32("PIPEWIRE_MODULE_DIR");
     unsetenv("LD_PRELOAD");
+    // Last, after the game's own copies: the libraries of the cabinets'
+    // systems, missing from the dumps (libs/linux_x64/ll-deps/fallback).
+    snprintf(fallback, sizeof(fallback), "%s/ll-deps/fallback", loaderDir);
+    if (access(fallback, F_OK) == 0)
+        appendEnv("LD_LIBRARY_PATH", fallback);
 
     g = game64Find(".");
     switch (g.kind)

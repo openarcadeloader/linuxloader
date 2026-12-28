@@ -31,6 +31,15 @@ cp -a "$build"/libsegaapi.so "$build"/libkswapapi.so \
     libs/linux_x86/libssl.so.0.9.7 libs/linux_x86/libcrypto.so.0.9.7 "$stage"/ll-deps/
 # libraries of the cabinets' systems: searched after a game's own copies
 cp -a libs/linux_x86/ll-deps/fallback/*.so* "$stage"/ll-deps/fallback/
+# (64-bit: no name in both, and the dynamic linker skips the other class)
+cp -a libs/linux_x64/ll-deps/fallback/*.so* "$stage"/ll-deps/fallback/
+# NVIDIA's Cg: 3.1 for the games that link it without their own copy (Let's Go
+# Jungle!), 2.0 for the shaders the loader compiles (shaderPatches.c, findLibCg)
+unzip -q -o libs/linux_x86/Cg-3.1.zip -d "$stage"/ll-deps/fallback
+cp -a libs/linux_x86/libCg.so "$stage"/ll-deps/libCg2.so
+# the cabinet's NVIDIA driver, which Hummer Extreme links by name: any library will do
+ln -s ../libkswapapi.so "$stage"/ll-deps/fallback/libGLcore.so.1
+ln -s ../libkswapapi.so "$stage"/ll-deps/fallback/libnvidia-tls.so.1
 
 status=0
 for f in "$stage"/* "$stage"/ll-deps/* "$stage"/ll-deps/fallback/*; do
