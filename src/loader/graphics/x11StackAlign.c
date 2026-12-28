@@ -39,9 +39,24 @@
 
 #define REALIGN __attribute__((force_align_arg_pointer))
 
+/*
+ * libXext and libXxf86vm are not among the loader's own libraries. When the
+ * game does not link them either, only the GL driver has them, loaded by GLVND
+ * in a scope RTLD_NEXT does not search, and libXext's own calls still come
+ * through these shims: they are asked by name then. Without it the driver gets
+ * no XExtDisplayInfo and crashes (Galaga Assault, Big Buck Hunter Reloaded).
+ */
 static void *resolveNext(const char *name)
 {
+    static const char *const extLibraries[] = {"libXext.so.6", "libXxf86vm.so.1"};
     void *fn = dlsym(RTLD_NEXT, name);
+
+    for (size_t i = 0; fn == NULL && i < sizeof(extLibraries) / sizeof(extLibraries[0]); i++)
+    {
+        void *library = dlopen(extLibraries[i], RTLD_NOW | RTLD_LOCAL);
+        if (library != NULL)
+            fn = dlsym(library, name);
+    }
 
     if (fn == NULL)
         log_error("Stack alignment shim: could not resolve %s below the loader", name);
