@@ -189,7 +189,9 @@ int sharedMkdir(const char *path, mode_t mode)
 #endif
     }
 
-    if (strncmp(path, "/home", 5) == 0 || strncmp(path, "/home/disk2", 11) == 0)
+    // The cabinet's disks (/home/disk0 to disk2): not made on the host. Any other
+    // /home path is the host's, a game run from the user's home folder.
+    if (strcmp(path, "/home") == 0 || strncmp(path, "/home/disk", 10) == 0)
         return 0;
 
 #ifdef __linux__

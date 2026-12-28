@@ -118,8 +118,8 @@ static void saveCard(void)
 {
     char dir[PATH_MAX];
     cardDir(dir, sizeof(dir));
-    // The system call itself: the loader's mkdir() leaves paths under /home
-    // alone (the Lindbergh games' /home/disk*), and the game may be there.
+    // The system call itself, not the loader's mkdir() (it redirects the
+    // cabinet's paths).
 #ifdef _WIN32
     if (_mkdir(dir) != 0 && errno != EEXIST)
 #else

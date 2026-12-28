@@ -288,7 +288,7 @@ static const char *patchedFile(const RtFilePatch *patch, char *buf, size_t size)
 #ifdef _WIN32
         _mkdir(patchDir);
 #else
-        // libc's own: the loader's mkdir pretends to make any /home path.
+        // libc's own, not the loader's (it redirects the cabinet's paths).
         int (*realMkdir)(const char *, mode_t) = (int (*)(const char *, mode_t))dlsym(RTLD_NEXT, "mkdir");
         if (realMkdir)
             realMkdir(patchDir, 0755);
