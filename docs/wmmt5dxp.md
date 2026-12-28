@@ -112,6 +112,8 @@ loader's own. What 5DX+ needed on Mesa (none of it acts on NVIDIA):
   `0x50584500` or `free(): ... corrupted`): four threads on the window's
   buffers. With the game's own front-buffer drawing (no scaling) it did not
   happen in 8 boots.
+  Headless (2026-12-28) it took about half of the boots, some 2 seconds after
+  the launch, at 1360x768 too.
 
 ## Controls
 

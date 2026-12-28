@@ -143,6 +143,11 @@ the dump's directory (`a.elf` at its top) with `lib/libSDL-1.2.so.0`
 (sdl12-compat, as Nirin's). DHR is kind `dhriders`: stick/wheel, R2 gas,
 L2 its brake switch (P1 button 3), b Enter, y nitrous (4), a view (5).
 
+From the arcade launcher (TCP input) the brake pedal presses that switch past a
+quarter of its travel, and up/down are the menus' switches, no arrow keys
+(`keyboardOverPad`). The profiles' buttons (Xbox names): X view, Y nitrous,
+RB/LB (paddles) shift up/down, A Enter, B the brake button.
+
 ## Steering force feedback
 
 The steering board (clKickback) is only created by

@@ -88,7 +88,7 @@ Z/X/C/V buttons 2-5 (Z the safety), 1 start, 5 coin, F1 service, F2 test;
 the arrows being the steering, the fire buttons have no key.
 
 From the arcade launcher (TCP input) left and right are the fire buttons, not
-arrow keys: they reach the board, but in the test menu (`keyboardOverPad`).
+arrow keys: they reach the board (`keyboardOverPad`).
 Attract mode is silent: the first sound is the game's start.
 
 On Batocera the generator (kind `tank`) maps the left stick or wheel, R2
