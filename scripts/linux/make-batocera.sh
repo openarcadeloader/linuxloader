@@ -28,7 +28,8 @@ cp -a "$build"/libsegaapi.so "$build"/libkswapapi.so \
     "$build"/libGLEW.so "$build"/libGLEW.so.1.3 \
     "$build"/libarcaderegistry.so "$build"/libarcaderegistry.so.1 \
     "$build"/libcurl.so.4 "$build"/libcsneo_display.so \
-    libs/linux_x86/ll-deps/*.so* libs/linux_x86/ll-deps/*.copyright "$stage"/ll-deps/
+    libs/linux_x86/ll-deps/*.so* libs/linux_x86/ll-deps/*.copyright \
+    libs/linux_x86/libssl.so.0.9.7 libs/linux_x86/libcrypto.so.0.9.7 "$stage"/ll-deps/
 # libraries of the cabinets' systems: searched after a game's own copies
 cp -a libs/linux_x86/ll-deps/fallback/*.so* "$stage"/ll-deps/fallback/
 
