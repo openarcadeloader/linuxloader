@@ -87,6 +87,10 @@ Desktop keys: ←/→ steer, ↑ gas, ↓ brake, space P1 button 1 (Enter),
 Z/X/C/V buttons 2-5 (Z the safety), 1 start, 5 coin, F1 service, F2 test;
 the arrows being the steering, the fire buttons have no key.
 
+From the arcade launcher (TCP input) left and right are the fire buttons, not
+arrow keys: they reach the board, but in the test menu (`keyboardOverPad`).
+Attract mode is silent: the first sound is the game's start.
+
 On Batocera the generator (kind `tank`) maps the left stick or wheel, R2
 gas, L2 brake, L1 or x (the top face button, Xbox Y) fire L, R1 or y (the
 left one, Xbox X) fire R, a (right) Enter, b (bottom) the safety button,

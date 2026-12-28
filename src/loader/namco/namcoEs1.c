@@ -595,6 +595,11 @@ static void keyboardOverPad(JVSIO *io, int savedSwitches[3], int savedAnalog[3])
     }
     pthread_mutex_unlock(&jvsMutex);
     const NamcoEs1Game *g = namcoEs1CurrentGame();
+    // Tank! Tank! Tank!'s fire buttons are the left and right switches: from
+    // the arcade launcher (its wheel and pedals are analogs) they are no
+    // arrow keys, but in the test menu (F1).
+    if (g && g->axisCalibration && tcpInputEnabled() && !testOn)
+        return;
     if ((g && (g->calibration || g->jammaCalibration || g->axisCalibration || g->keyboardAnalog)) || isNamcoN2Game())
         keyboardAnalogFrom(g, io, keys->state.inputSwitch[PLAYER_1], 1);
 }
