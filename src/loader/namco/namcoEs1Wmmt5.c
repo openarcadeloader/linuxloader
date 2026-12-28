@@ -555,7 +555,7 @@ HOOK static int vendorReceive(int fd, uint8_t *data, int length)
 // wm5.protobuf.Message, the CRC-32/MPEG-2 of the rest (BE). The message: an
 // idle terminal's race car and course, the heartbeat (frame, the terminal's
 // serial: the cabinet's with its unit digit 1, online), the store settings
-// (coin costs, free play WMMT5_FREEPLAY=1, no closing time, the cabinet's own
+// (coin costs, free play: [Emulation] FREEPLAY = 1, no closing time, the cabinet's own
 // software revision, the sync time: now), the information, the feature
 // version. The cabinet links once the settings' revision is its own
 // (0xbed6364, known after its update check).
@@ -662,7 +662,9 @@ static void *terminalThread(void *arg)
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
 #endif
-    int freePlay = getenv("WMMT5_FREEPLAY") && atoi(getenv("WMMT5_FREEPLAY"));
+    // ([Emulation] FREEPLAY, unless the variable says otherwise)
+    const char *setting = getenv("WMMT5_FREEPLAY");
+    int freePlay = setting ? atoi(setting) != 0 : getConfig()->freeplay == 1;
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     struct sockaddr_in from = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(TERMINAL_ADDRESS)};
     struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons(LAN_PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
