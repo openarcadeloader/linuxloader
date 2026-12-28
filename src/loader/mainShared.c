@@ -722,6 +722,20 @@ void setEnvironmentVariables(const char *ldLibPath, const char *originalDir, con
         setenv("LD_PRELOAD", ldLibPath, 1);
     }
 
+    // A Lindbergh dump often keeps SEGA's libsegaapi.so, and an RPATH of "."
+    // (R-Tuned) finds it before any library path: it wants the cabinet's sound
+    // board. The loader's own is preloaded instead.
+    if (fileExists("libsegaapi.so"))
+    {
+        const char *segaapi = findPreloadLibrary(originalDir, libraryPath, "libsegaapi.so");
+        if (segaapi[0] == '/' && !hasSpaces(segaapi))
+        {
+            char segaPreload[MAX_PATH_LENGTH * 3];
+            snprintf(segaPreload, sizeof(segaPreload), "%s %s", getenv("LD_PRELOAD"), segaapi);
+            setenv("LD_PRELOAD", segaPreload, 1);
+        }
+    }
+
     if (hasSpaces(ldLibPath))
     {
         log_error("The path \'%s\' where lindbergh.so is located cannot contain spaces.", ldLibPath);
