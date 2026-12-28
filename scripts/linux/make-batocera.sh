@@ -17,24 +17,23 @@ cmake --build "$build" --parallel "$(nproc)" --target \
     wmmt4_curl csneo_display
 
 rm -rf "$stage"
-mkdir -p "$stage"
+mkdir -p "$stage"/ll-deps/fallback
 cp -a "$build"/linuxloader "$build"/linuxloader.so "$build"/linuxloader_freebsd \
     "$build"/linuxloader64 "$build"/linuxloader64.so "$build"/g7_rt.so "$build"/halo_rt.so \
-    "$build"/libsegaapi.so "$build"/libkswapapi.so \
+    "$stage"/
+# its own libraries, and those the host's 32-bit set may lack: searched before
+# the game's (libs/linux_x86/ll-deps/README.md)
+cp -a "$build"/libsegaapi.so "$build"/libkswapapi.so \
     "$build"/libposixtime.so "$build"/libposixtime.so.1 "$build"/libposixtime.so.2.4 \
     "$build"/libGLEW.so "$build"/libGLEW.so.1.3 \
     "$build"/libarcaderegistry.so "$build"/libarcaderegistry.so.1 \
     "$build"/libcurl.so.4 "$build"/libcsneo_display.so \
-    "$stage"/
-# the runtime libraries the host's 32-bit set may lack (libs/linux_x86/deps/README.md)
-cp -a libs/linux_x86/deps/*.so* "$stage"/
-# libraries of the cabinets' systems, in their own folder: searched after a
-# game's own copies (libs/linux_x86/ll-deps/README.md)
-mkdir "$stage"/ll-deps
-cp -a libs/linux_x86/ll-deps/*.so* "$stage"/ll-deps/
+    libs/linux_x86/ll-deps/*.so* "$stage"/ll-deps/
+# libraries of the cabinets' systems: searched after a game's own copies
+cp -a libs/linux_x86/ll-deps/fallback/*.so* "$stage"/ll-deps/fallback/
 
 status=0
-for f in "$stage"/* "$stage"/ll-deps/*; do
+for f in "$stage"/* "$stage"/ll-deps/* "$stage"/ll-deps/fallback/*; do
     [[ -L $f || -d $f ]] && continue
     need=$(objdump -T "$f" | { grep -o 'GLIBC_[0-9.]*' || true; } | sed 's/GLIBC_//' | sort -uV | tail -1)
     printf '%-40s GLIBC_%s\n' "${f#"$stage"/}" "$need"

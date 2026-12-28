@@ -11,7 +11,7 @@ the October history.
 
 The Open Arcade PC loader's launcher runs it (profile `linuxloader/csneo.yaml`,
 its `linuxloader.command`): the dump's `csneo2/lib/ld-linux.so.2` with
-`--preload` of the launcher's `linuxloader/libcsneo_display.so` (built by
+`--preload` of the launcher's `linuxloader/ll-deps/libcsneo_display.so` (built by
 CMake's `csneo_display` target), `../lib/libSDL-1.2.so.0`, `../shim/libCg*.so`
 (relative: ld.so splits the list on spaces too) and the system's GLU and
 OpenAL **by path** (`{lib:NAME}`): by name, `hlds_amd`'s RPATH finds

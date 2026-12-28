@@ -10,7 +10,7 @@ The dump as it is: `game`, `version.txt`, `data/`. Nothing in it is encrypted;
 the game only looks for its dongle. The loader makes `iceageuser/` (settings,
 audits, log). 32-bit libraries needed: libglut.so.3, libGLU.so.1,
 libSDL-1.2.so.0, libbz2.so.1, libasound.so.2. The release has libSDL-1.2 and
-libbz2 beside the loader (libs/linux_x86/deps): Batocera has no 32-bit libbz2.
+libbz2 in the loader's ll-deps (libs/linux_x86/ll-deps): Batocera has no 32-bit libbz2.
 
 ## Loader (`rtIce.c`, `ice*` in `rtGames.c`)
 

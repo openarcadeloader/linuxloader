@@ -772,7 +772,7 @@ void setEnvironmentVariables(const char *ldLibPath, const char *originalDir, con
         {
             if (newLdLibPath[0] != '\0')
                 strcat(newLdLibPath, ":");
-            // strcat(newLdLibPath, llDepsPath);
+            strcat(newLdLibPath, llDepsPath);
         }
     }
 
@@ -816,6 +816,20 @@ void setEnvironmentVariables(const char *ldLibPath, const char *originalDir, con
         char libDir[MAX_PATH_LENGTH];
         snprintf(libDir, sizeof(libDir), ":../data/drv/cri/lindbergh/libs");
         strcat(newLdLibPath, libDir);
+    }
+
+    // Last, after the game's own copies, which can differ (Big Buck HD
+    // Wild's libPhysXLoader): the libraries of the cabinets' systems
+    // (libs/linux_x86/ll-deps/README.md).
+    if (appImgRoot == NULL && originalDir != NULL && originalDir[0] != '\0')
+    {
+        char fallback[MAX_PATH_LENGTH + 32];
+        snprintf(fallback, sizeof(fallback), "%s/ll-deps/fallback", originalDir);
+        if (dirExists(fallback) && strlen(newLdLibPath) + strlen(fallback) + 2 <= sizeof(newLdLibPath))
+        {
+            strcat(newLdLibPath, ":");
+            strcat(newLdLibPath, fallback);
+        }
     }
 
     setenv("LD_LIBRARY_PATH", newLdLibPath, 1);

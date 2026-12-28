@@ -23,8 +23,8 @@ empty file: the loader enters `current` when it is a directory, else the last
 ## Libraries
 
 Neither the desktop nor Batocera has the old libraries, and a copy of the
-disk does not hold them. The loader ships them: `libs/linux_x86/deps/` (beside
-the loader in the Linux release) and `libs/win32/ll-deps/` (the Windows
+disk does not hold them. The loader ships them: `libs/linux_x86/ll-deps/` (`ll-deps/`
+in the Linux release) and `libs/win32/ll-deps/` (the Windows
 release, without `libc.so.0` and `libm.so.0`: its own C library answers for
 them). A copy in the game's `decaf/bin/lib/` comes first. They are built by
 `scripts/linux/build-theact-libs.sh` from the sources in
@@ -40,7 +40,7 @@ them). A copy in the game's `decaf/bin/lib/` comes first. They are built by
 ```sh
 FFMPEG_TARBALL=/path/to/ffmpeg-7.1.1.tar.xz \
 SQLITE_TARBALL=/path/to/sqlite-autoconf-3470000.tar.gz \
-scripts/linux/build-theact-libs.sh libs/linux_x86/deps
+scripts/linux/build-theact-libs.sh libs/linux_x86/ll-deps
 ```
 
 Without the tarball variables it downloads them. `CC` defaults to Batocera's
@@ -50,7 +50,7 @@ fast enough.
 
 SDL 1.2 is not built: sdl12-compat (with SDL2/SDL3) comes from the system or
 `LIBS32`. Batocera has a 32-bit SDL2 but no SDL 1.2: the loader's
-`libs/linux_x86/deps/` has a 32-bit sdl12-compat `libSDL-1.2.so.0` too.
+`libs/linux_x86/ll-deps/` has a 32-bit sdl12-compat `libSDL-1.2.so.0` too.
 
 ## Windows
 

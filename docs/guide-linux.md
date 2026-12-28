@@ -171,7 +171,7 @@ There are currently no audio options that you can set. If you have a stereo soun
 The compiled version of the loader contain a folder named `ll-deps`. If you copy all the files from the tar.gz to a specific folder you can run the loader as a standalone app. The loader will look for the dependencies in that folder. If there is a missing library for a specific game, you can add it to that folder instead of cluttering the game's folder.
 You can aslo specify a custom folder for the dependencies using the `-L` or `--library-path` options.
 You can also copy the libraries to yout `lib32` folder in you linux distro (not recommended).
-The loader will look in `ll-deps` first.
+The loader will look in `ll-deps` first, and in `ll-deps/fallback` last, after the game's own libraries.
 Or, you can use the appimage.
 
 ## -g or --gamepath

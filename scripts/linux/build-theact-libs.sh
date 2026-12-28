@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the 32-bit libraries The Act (Cecropia, decaf_Linux) asks for and
-# neither the desktop nor Batocera has, into the loader's libs/linux_x86/deps
+# neither the desktop nor Batocera has, into the loader's libs/linux_x86/ll-deps
 # (FFmpeg's three and sqlite also go in libs/win32/ll-deps), or a game's lib/:
 #   libc.so.0, libm.so.0      uClibc's names (src/loader/cecropia/libs/uclibc.c)
 #   libavformat.so.50         FFmpeg 2006's API on a minimal FFmpeg 7.1 (h264,
@@ -10,7 +10,7 @@
 # SDL 1.2 is not built here: sdl12-compat (and the SDL2/SDL3 under it) come
 # from the system or LIBS32.
 #
-# usage: build-theact-libs.sh libs/linux_x86/deps
+# usage: build-theact-libs.sh libs/linux_x86/ll-deps
 # CC: an i686 compiler, Batocera's by default (its glibc is the oldest the
 # libraries then need), else "gcc -m32". WORK: where sources and builds go.
 # FFMPEG_TARBALL, SQLITE_TARBALL: local copies of the sources (an
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
-out=${1:?usage: $0 <libs/linux_x86/deps>}
+out=${1:?usage: $0 <libs/linux_x86/ll-deps>}
 src=$repo_dir/src/loader/cecropia/libs
 bato_cc=/home/aderumier/code/batocera.linuxv43/output/x86_wow64/host/bin/i686-buildroot-linux-gnu-gcc
 if [ -z "${CC:-}" ]; then
