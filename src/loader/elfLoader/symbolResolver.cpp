@@ -268,6 +268,10 @@ void SymbolResolver::InitSearchPaths(const std::string &libraryPathParam, const 
             // launcher's LD_LIBRARY_PATH.
             m_LibrarySearchPaths.push_back(gameDir.substr(0, lastSlash) + "\\runtime\\lib");
             m_LibrarySearchPaths.push_back(gameDir.substr(0, lastSlash) + "\\runtime");
+
+            // Cruis'n Blast's FMOD: its cabinet's run_game.sh copies it from
+            // utils/ to /usr/lib. Last: the game's lib/ first.
+            m_LibrarySearchPaths.push_back(gameDir.substr(0, lastSlash) + "\\utils");
         }
     }
     log_info("Initialized %zu library search paths", m_LibrarySearchPaths.size());
@@ -417,9 +421,12 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
     bool found = false;
     // The game's own copy of these before ll-deps' (their builds have
     // functions of their own), whatever its file's version: libogg and
-    // libtheora, The Act's FFmpeg 2006 and sqlite.
+    // libtheora, The Act's FFmpeg 2006 and sqlite, PhysX 2.8.1 (installed on
+    // the Raw Thrills cabinets' system, not in the dumps; Big Buck HD Wild has
+    // its own libPhysXLoader).
     static const char *const depsLastNames[] = {"libogg.so.0",       "libtheora.so.0",  "libavformat.so.50",
-                                                "libavcodec.so.51", "libavutil.so.49", "libsqlite3.so.0"};
+                                                "libavcodec.so.51", "libavutil.so.49", "libsqlite3.so.0",
+                                                "libPhysXLoader.so.1", "libPhysXCore.so", "libNxCooking.so"};
     const bool depsLast = std::find(std::begin(depsLastNames), std::end(depsLastNames), targetName) != std::end(depsLastNames);
 
     for (const auto &searchPath : m_LibrarySearchPaths)
@@ -499,8 +506,11 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
         }
     }
 
+    auto missing = std::find(m_MissingLibraries.begin(), m_MissingLibraries.end(), basename);
     if (found)
     {
+        if (missing != m_MissingLibraries.end())
+            m_MissingLibraries.erase(missing);
         ElfLoader *soLoader = new ElfLoader();
         soLoader->SetIsSharedObject(true);
         // One copy of each library, its dependents included (libstdc++,
@@ -529,6 +539,14 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
                       "is present in the game or library directory.",
                       targetName.c_str());
             exit(1);
+        }
+        // Printed whatever the log level (off by default on Windows): a later
+        // unresolved symbol names only the function.
+        if (missing == m_MissingLibraries.end())
+        {
+            m_MissingLibraries.push_back(basename);
+            printf("Library not found: %s\n", basename);
+            fflush(stdout);
         }
         log_error("Library file not found at path: %s (searched in %zu paths)", targetName.c_str(), m_LibrarySearchPaths.size());
     }
@@ -618,14 +636,21 @@ extern "C" void *loaderBridgedSymbol(const char *name)
 
 extern "C" void HandleUnresolvedSymbol(const char *symbolName, void *callerAddress)
 {
-    printf("\n*** FATAL ERROR ***\nUnresolved symbol called: %s\nCaller Address: %p\n*******************\n", symbolName, callerAddress);
+    std::string missing;
+    for (const auto &library : SymbolResolver::GetInstance().MissingLibraries())
+        missing += "  " + library + "\n";
+    if (!missing.empty())
+        missing = "\nLibraries not found (they go in the lib folder next to the game's executable):\n" + missing;
+
+    printf("\n*** FATAL ERROR ***\nUnresolved symbol called: %s\nCaller Address: %p\n%s*******************\n", symbolName,
+           callerAddress, missing.c_str());
     fflush(stdout);
     log_fatal("Unresolved symbol called: %s (Caller: %p)", symbolName, callerAddress);
 
-    char msg[512];
-    snprintf(msg, sizeof(msg), "Unresolved symbol called: %s\nCaller Address: %p\n\nThe loader will now terminate.", symbolName,
-             callerAddress);
-    MessageBoxA(NULL, msg, "Lindbergh Loader Error", MB_ICONERROR | MB_OK);
+    char head[512];
+    snprintf(head, sizeof(head), "Unresolved symbol called: %s\nCaller Address: %p\n", symbolName, callerAddress);
+    std::string msg = head + missing + "\nThe loader will now terminate.";
+    MessageBoxA(NULL, msg.c_str(), "Lindbergh Loader Error", MB_ICONERROR | MB_OK);
     ExitProcess(1);
 }
 
