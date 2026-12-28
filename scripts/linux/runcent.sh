@@ -5,7 +5,7 @@ set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 game_dir=${CENT_GAME_DIR:?Set CENT_GAME_DIR to the game folder (.../g7/centipede)}
-preload=${G7_RT_SO:-"$repo_dir/build-linux/g7_rt.so"}
+preload=${G7_RT_SO:-"$repo_dir/build-linux/linuxloader64.so"}
 timeout_seconds=${CENT_TIMEOUT:-1800}
 
 if [[ ! -f $game_dir/game2 ]]; then

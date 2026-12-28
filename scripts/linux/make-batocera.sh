@@ -19,8 +19,7 @@ cmake --build "$build" --parallel "$(nproc)" --target \
 rm -rf "$stage"
 mkdir -p "$stage"/ll-deps/fallback
 cp -a "$build"/linuxloader "$build"/linuxloader.so "$build"/linuxloader_freebsd \
-    "$build"/linuxloader64 "$build"/linuxloader64.so "$build"/g7_rt.so "$build"/halo_rt.so \
-    "$stage"/
+    "$build"/linuxloader64 "$build"/linuxloader64.so "$stage"/
 # its own libraries, and those the host's 32-bit set may lack: searched before
 # the game's (libs/linux_x86/ll-deps/README.md)
 cp -a "$build"/libsegaapi.so "$build"/libkswapapi.so \

@@ -4,7 +4,7 @@ set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 game_dir=${HALO_GAME_DIR:?Set HALO_GAME_DIR to the game folder (.../pm/g7/halo)}
-preload=${G7_RT_SO:-"$repo_dir/build-linux/g7_rt.so"}
+preload=${G7_RT_SO:-"$repo_dir/build-linux/linuxloader64.so"}
 timeout_seconds=${HALO_TIMEOUT:-1800}
 
 if [[ ! -x $game_dir/game ]]; then
