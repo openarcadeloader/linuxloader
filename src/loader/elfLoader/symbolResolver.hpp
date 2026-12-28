@@ -32,6 +32,9 @@ class SymbolResolver
     // Initialize library search paths
     void InitSearchPaths(const std::string &libraryPathParam, const std::string &gameElfPath);
 
+    // The libraries found nowhere so far (an unresolved symbol's likely cause).
+    const std::vector<std::string> &MissingLibraries() const { return m_MissingLibraries; }
+
     // Add a subdirectory relative to the DLL search base (exeDir/ll-deps or libraryPath)
     void AddDllSearchSubPath(const std::string &subPath);
     // A directory searched for the Linux libraries too (last).
@@ -134,6 +137,7 @@ class SymbolResolver
     std::vector<ElfLoader *> m_NativeLoaders;     // Stores loaders for purely native Linux shared objects
     std::vector<std::pair<std::string, uint32_t *>> m_MainImports; // The main executable's function imports (name, GOT slot)
     std::vector<std::string> m_LoadedNativeNames; // Already loaded Linux SOs, by file name
+    std::vector<std::string> m_MissingLibraries;  // Libraries found nowhere, by Linux name
     std::unordered_map<std::string, ElfLoader *> m_NativeByName; // Their loaders, by file name
     struct PrivateLibrary
     {

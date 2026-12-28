@@ -28,10 +28,14 @@ cp -a "$build"/linuxloader "$build"/linuxloader.so "$build"/linuxloader_freebsd 
     "$stage"/
 # the runtime libraries the host's 32-bit set may lack (libs/linux_x86/deps/README.md)
 cp -a libs/linux_x86/deps/*.so* "$stage"/
+# libraries of the cabinets' systems, in their own folder: searched after a
+# game's own copies (libs/linux_x86/ll-deps/README.md)
+mkdir "$stage"/ll-deps
+cp -a libs/linux_x86/ll-deps/*.so* "$stage"/ll-deps/
 
 status=0
-for f in "$stage"/*; do
-    [[ -L $f ]] && continue
+for f in "$stage"/* "$stage"/ll-deps/*; do
+    [[ -L $f || -d $f ]] && continue
     need=$(objdump -T "$f" | { grep -o 'GLIBC_[0-9.]*' || true; } | sed 's/GLIBC_//' | sort -uV | tail -1)
     printf '%-40s GLIBC_%s\n' "${f#"$stage"/}" "$need"
     if [[ -n $need && $(printf '%s\n%s\n' "$need" "$max_glibc" | sort -V | tail -1) != "$max_glibc" ]]; then
