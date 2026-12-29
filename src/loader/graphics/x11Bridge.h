@@ -270,3 +270,11 @@ extern "C"
 extern
 #endif
     void (*x11WindowAttributesFilter)(unsigned long window, void *attributes);
+// What a system changes in the place and size of a window a game creates on
+// the screen (native Linux), NULL: nothing. Returns 1 when it fills the screen.
+#ifdef __cplusplus
+extern "C"
+#else
+extern
+#endif
+    int (*x11CreateWindowFilter)(int *x, int *y, unsigned int *width, unsigned int *height);

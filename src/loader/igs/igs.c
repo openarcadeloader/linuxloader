@@ -1287,7 +1287,7 @@ void igsBeforeSwap(void)
         loadGl();
         igsBinderDraw(); // the card binder, in the game's frame (before its stretching)
     }
-    if (current && current->a36Rom && current->frameWidth)
+    if (current && (current->a36Rom || current->sr1Rom) && current->frameWidth)
         stretchFrame();
     if (current && (current->a36Rom || current->sr1Rom))
         frameDone();
@@ -1802,6 +1802,10 @@ int igsInit(void)
         // The bike and rider materials are vp40/fp40 Cg programs.
         igsNvProgramInstall();
         ogreLogInstall();
+#ifndef _WIN32
+        // (on Windows the window is the loader's: Ogre follows its size)
+        igsWindowAttributesInstall(current->frameWidth, current->frameHeight, getConfig()->fullscreen);
+#endif
         return 0;
     }
 
@@ -1922,7 +1926,7 @@ int igsInit(void)
         if (current->ogreKeepArchives && !hookExecutableImport("_ZN4Ogre14ArchiveManager6unloadERKSs", (void *)ogreKeepArchive))
             log_error("IGS: no ArchiveManager::unload import");
         if (current->frameWidth)
-            igsWindowAttributesInstall(current->frameWidth, current->frameHeight);
+            igsWindowAttributesInstall(current->frameWidth, current->frameHeight, getConfig()->fullscreen);
         return 0;
     }
 

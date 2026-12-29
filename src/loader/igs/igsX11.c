@@ -25,6 +25,7 @@ int igsScreenSize(int *width, int *height)
     return *width > 0 && *height > 0;
 }
 #else
+#include <stdio.h>
 #include <X11/Xlibint.h>
 
 #include "igs.h"
@@ -71,11 +72,38 @@ static void windowAttributes(unsigned long window, void *attributes)
     }
 }
 
-void igsWindowAttributesInstall(int width, int height)
+#ifndef _WIN32
+// Full screen: the game's window made the screen's size from the start, not
+// left to the window manager. Speed Rider's Ogre 1.4 makes a full screen
+// window no window manager sees (override redirect) and switches the screen
+// to 848x480, which the loader refuses (XRRSetScreenConfig): its window
+// stayed 848x480 in the screen's top left corner.
+static int createWindow(int *x, int *y, unsigned int *width, unsigned int *height)
+{
+    int screenWidth, screenHeight;
+
+    if ((int)*width != frameWidth || (int)*height != frameHeight || !igsScreenSize(&screenWidth, &screenHeight) ||
+        screenWidth < frameWidth || screenHeight < frameHeight)
+        return 0;
+    printf("IGS: %ux%u window asked, full screen at %dx%d\n", *width, *height, screenWidth, screenHeight);
+    *x = *y = 0;
+    *width = (unsigned int)screenWidth;
+    *height = (unsigned int)screenHeight;
+    return 1;
+}
+#endif
+
+void igsWindowAttributesInstall(int width, int height, int fullScreen)
 {
     frameWidth = width;
     frameHeight = height;
     x11WindowAttributesFilter = windowAttributes;
+#ifndef _WIN32
+    if (fullScreen)
+        x11CreateWindowFilter = createWindow;
+#else
+    (void)fullScreen;
+#endif
 }
 
 int igsWindowSize(int *width, int *height)

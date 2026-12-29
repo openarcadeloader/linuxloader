@@ -990,6 +990,11 @@ static const IgsGame games[] = {
         // beside ../data; its decrypted firmware in ../roms.
         .crc32 = SPEED_RIDER_2_IGS,
         .fileCrc32 = 0xf10a20c0,
+#ifndef _WIN32
+        // (on a larger screen its window stayed in the top left corner)
+        .frameWidth = 1920,
+        .frameHeight = 1080,
+#endif
         .a36Rom = "speedrider2", // its embedded firmware
         .a36RomOffset = 0x13996c0,
         .a36RomFpgaMask = speedRider2A36Mask,

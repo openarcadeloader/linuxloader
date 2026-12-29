@@ -31,7 +31,7 @@ void igsUnlockDisplay(void *display);
 int igsScreenSize(int *width, int *height);
 // The game's window, larger than width x height, seen at that size by the
 // game (XGetWindowAttributes), and its real size (0: as the game sees it).
-void igsWindowAttributesInstall(int width, int height);
+void igsWindowAttributesInstall(int width, int height, int fullScreen);
 int igsWindowSize(int *width, int *height);
 
 // The frames the game has shown (its buffer swaps).

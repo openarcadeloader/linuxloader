@@ -1958,6 +1958,8 @@ Display *XOpenDisplay(const char *display_name)
     }
 }
 
+int (*x11CreateWindowFilter)(int *x, int *y, unsigned int *width, unsigned int *height);
+
 Window XCreateWindow(Display *display, Window parent, int x, int y, unsigned int width, unsigned int height, unsigned int border_width,
                      int depth, unsigned int class, Visual *visual, unsigned long valueMask, XSetWindowAttributes *attributes)
 {
@@ -1967,7 +1969,17 @@ Window XCreateWindow(Display *display, Window parent, int x, int y, unsigned int
 
     if ((gettingGPUVendor || creatingWindow))
     {
+        int fullScreen = x11CreateWindowFilter && parent == DefaultRootWindow(display) &&
+                         x11CreateWindowFilter(&x, &y, &width, &height);
+
         window = _XCreateWindow(display, parent, x, y, width, height, border_width, depth, class, visual, valueMask, attributes);
+        // (a window manager's: over its panels, without a title bar)
+        if (window && fullScreen)
+        {
+            Atom state = XInternAtom(display, "_NET_WM_STATE_FULLSCREEN", False);
+            XChangeProperty(display, window, XInternAtom(display, "_NET_WM_STATE", False), XA_ATOM, 32,
+                            PropModeReplace, (unsigned char *)&state, 1);
+        }
         // The window is this process's (_NET_WM_PID), as SDL marks its own:
         // the quit watch (Esc, Alt+F4) only acts on a window so marked, and
         // the games making their own X11 window (Dead Heat Riders, Maximum
