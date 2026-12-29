@@ -177,6 +177,7 @@ typedef struct
         JVS_CALL_NONE
     } call_type;
     JVSInput jvsInput;
+    bool inverted; // an analogue axis the game reads from right to left, or from the bottom up
 } JVSActionMapping;
 
 typedef struct

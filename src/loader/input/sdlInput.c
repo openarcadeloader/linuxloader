@@ -626,10 +626,12 @@ void remapPerGame()
         gJvsMap[PLAYER_1][LA_ViewChange] = (JVSActionMapping){JVS_CALL_SWITCH, BUTTON_1};
     else if (gId == LETS_GO_JUNGLE_SBLU || gId == LETS_GO_JUNGLE_SBLU_REVA)
     {
-        gJvsMap[PLAYER_1][LA_GunX] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_2};
-        gJvsMap[PLAYER_1][LA_GunY] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_1};
-        gJvsMap[PLAYER_2][LA_GunX] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_2};
-        gJvsMap[PLAYER_2][LA_GunY] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_1};
+        // The mounted guns' potentiometers: Y then X for each player, X growing to the left and Y upwards
+        // (the game's gun calibration, its default one and the test menu's, keeps these directions).
+        gJvsMap[PLAYER_1][LA_GunX] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_2, true};
+        gJvsMap[PLAYER_1][LA_GunY] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_1, true};
+        gJvsMap[PLAYER_2][LA_GunX] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_4, true};
+        gJvsMap[PLAYER_2][LA_GunY] = (JVSActionMapping){JVS_CALL_ANALOGUE, ANALOGUE_3, true};
     }
     else if (gId == HARLEY_DAVIDSON_SBRG)
     {
@@ -2341,13 +2343,13 @@ void processChangedActions()
                 {
                     static float lastAnalogue1 = 0.5f;
                     static float lastAnalogue2 = 0.5f;
-                    if (map->jvsInput == ANALOGUE_1)
+                    if (actionId != LA_GunY)
                         lastAnalogue1 = state->analogValue;
                     else
                         lastAnalogue2 = state->analogValue;
 
-                    float xPos = map->jvsInput == ANALOGUE_1 ? state->analogValue : lastAnalogue1;
-                    float yPos = map->jvsInput == ANALOGUE_2 ? state->analogValue : lastAnalogue2;
+                    float xPos = actionId != LA_GunY ? state->analogValue : lastAnalogue1;
+                    float yPos = actionId == LA_GunY ? state->analogValue : lastAnalogue2;
 
                     updateCrosshairPosition(player - 1, xPos, yPos);
                 }
@@ -2356,18 +2358,18 @@ void processChangedActions()
                 {
                     static float lastAnalogue3 = 0.5f;
                     static float lastAnalogue4 = 0.5f;
-                    if (map->jvsInput == ANALOGUE_3)
+                    if (actionId != LA_GunY)
                         lastAnalogue3 = state->analogValue;
                     else
                         lastAnalogue4 = state->analogValue;
 
-                    float xPos = map->jvsInput == ANALOGUE_3 ? state->analogValue : lastAnalogue3;
-                    float yPos = map->jvsInput == ANALOGUE_4 ? state->analogValue : lastAnalogue4;
+                    float xPos = actionId != LA_GunY ? state->analogValue : lastAnalogue3;
+                    float yPos = actionId == LA_GunY ? state->analogValue : lastAnalogue4;
 
                     updateCrosshairPosition(player - 1, xPos, yPos);
                 }
 
-                setAnalogue(map->jvsInput, (int)(state->analogValue * jvsAnalogueMaxValue));
+                setAnalogue(map->jvsInput, (int)((map->inverted ? 1.0f - state->analogValue : state->analogValue) * jvsAnalogueMaxValue));
                 break;
             case JVS_CALL_COIN:
                 if (state->isActive)

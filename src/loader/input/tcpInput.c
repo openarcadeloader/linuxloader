@@ -236,6 +236,8 @@ static void desktopApply(int player, int action, const ActionState *state, int w
     case JVS_CALL_ANALOGUE:
     {
         float v = analogueOf(action, state);
+        if (map->inverted && v >= 0)
+            v = 1.0f - v;
         // A gun's aim: 1..max-1 on the picture, as the desktop pointer's
         // (0 is off the screen).
         if (action == LA_GunX || action == LA_GunY)
