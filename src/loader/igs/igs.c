@@ -1565,6 +1565,22 @@ __attribute__((force_align_arg_pointer)) static int gameSystem(const char *comma
     return 0;
 }
 
+#ifndef _WIN32
+// A forked child whose exec failed (Crazy Shoot's Unity player:
+// /usr/bin/lsb_release, absent on Batocera) leaves with exit(): with Mesa
+// (not NVIDIA's driver) an exit handler blocks there forever, the threads
+// not being in the child, and the game waits for the child's output: a black
+// screen. _exit there.
+static pid_t gamePid;
+
+__attribute__((force_align_arg_pointer, noreturn)) static void gameExit(int status)
+{
+    if (getpid() != gamePid)
+        _exit(status);
+    exit(status);
+}
+#endif
+
 // The cabinet's clock (the operator's date setting, the server's time): the
 // host's is left alone (on Batocera the game runs as root).
 __attribute__((force_align_arg_pointer)) static int gameSetTime(const void *tv, const void *tz)
@@ -1872,6 +1888,10 @@ int igsInit(void)
         hookExecutableImport("system", (void *)gameSystem);
         *(void **)&realPopen = hookExecutableImport("popen", (void *)cabinetPopen);
         *(void **)&realPclose = hookExecutableImport("pclose", (void *)cabinetPclose);
+#ifndef _WIN32
+        gamePid = getpid();
+        hookExecutableImport("exit", (void *)gameExit);
+#endif
         if (current->haspFile)
             igsHaspInstall(current); // (Crazy Shoot's dongle, in its plugin: igsA36.c's a36Library)
         if (current->loadingEnds && MH_CreateHook((void *)(uintptr_t)current->loadingEnds, (void *)gameAddSendCmd,
