@@ -113,10 +113,10 @@ static void appendTunable(const char *tunable)
 // ---------------------------------------------------------------------------
 // A g7 dump.
 
-static void runG7(const char *gameDir, const Game64 *g)
+static void runG7(const Game64 *g)
 {
-    char *argv[MAX_ARGS], exe[300], size[64];
-    int argc = 0, width = iniInt("Display", "WIDTH", 0), height = iniInt("Display", "HEIGHT", 0);
+    char *argv[MAX_ARGS], exe[300];
+    int argc = 0;
 
     if (*g->dir && chdir(g->dir) != 0)
     {
@@ -128,14 +128,6 @@ static void runG7(const char *gameDir, const Game64 *g)
     argv[argc++] = "--preload";
     argv[argc++] = library;
     argv[argc++] = exe;
-    // Centipede takes its size on its command line, as the cabinet gives it.
-    // Its folder names it: pm/g7/centipede, or the game's own folder when
-    // the dump is at its root (a flattened copy).
-    if ((strcasestr(g->dir, "centipede") || strcasestr(gameDir, "centipede")) && width > 0 && height > 0)
-    {
-        snprintf(size, sizeof(size), "-f%dx%d", width, height);
-        argv[argc++] = size;
-    }
     argv[argc] = NULL;
     prependEnv("LD_LIBRARY_PATH", "lib");
     // The import table is rebuilt up front: nothing may be left for a lazy
@@ -556,7 +548,7 @@ int main(int argc, char *argv[])
     switch (g.kind)
     {
         case GAME64_G7:
-            runG7(cwd, &g);
+            runG7(&g);
             break;
         case GAME64_UNITY:
             runUnity(cwd, &g);

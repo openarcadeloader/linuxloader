@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch Centipede Chaos's 64-bit Linux executable (the dump, game2) with the
-# g7 preload. Without -f<w>x<h> it opens a 1280x720 window.
+# g7 preload, at [Display]'s size (linuxloader.ini), else a -f<w>x<h> argument's.
 set -euo pipefail
 
 repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)

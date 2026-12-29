@@ -44,6 +44,11 @@ static const G7Game games[] = {
                  .sessionInfo = 0xa5e824, .read = 0xa5f246, .write = 0xa5f397},
         .defaultCabinet = 1,
         .factorySetupDone = 1,
+        // Command-line parser (0x41fe10) and video settings, as Minecraft's:
+        // "push %r14; push %r13; push %r12".
+        .parseArgs = 0x41fe10,
+        .parseArgsPrologue = 6,
+        .videoSettings = 0x188c340,
         .install = g7CentipedeInstall,
     },
     {
