@@ -14,6 +14,10 @@
 #include <winsock2.h> // (before windows.h)
 #include <windows.h>
 #include <glad/gl.h>
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 #endif
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +27,7 @@
 
 #include "gvr.h"
 #include "../common/desktopInput.h"
+#include "../common/importHook.h"
 #include "../config/config.h"
 #include "../namco/namcoEs1.h"
 #include "../patching/flowControl.h"
@@ -345,6 +350,29 @@ __attribute__((force_align_arg_pointer)) static int gameConnect(int fd, const st
 }
 #endif
 
+#ifndef _WIN32
+// Puck Off's connect(): its server (71.116.124.164:1601) is gone, and its
+// start waits for the answer. Its own time limit, an alarm sent to the
+// connecting thread, was made for LinuxThreads (a process per thread): any
+// thread takes it today, and the black screen lasted as long as the
+// kernel's own limit (minutes). The Internet's addresses are refused at
+// once, as with no server; the local network's (linked cabinets) are kept.
+static int gameConnect(int fd, const struct sockaddr *addr, socklen_t length)
+{
+    if (addr && addr->sa_family == AF_INET && length >= sizeof(struct sockaddr_in))
+    {
+        uint32_t ip = ntohl(((const struct sockaddr_in *)addr)->sin_addr.s_addr);
+        int local = ip >> 24 == 127 || ip >> 24 == 10 || ip >> 20 == 0xac1 || ip >> 16 == 0xc0a8 || ip >> 16 == 0xa9fe;
+        if (!local)
+        {
+            errno = ECONNREFUSED;
+            return -1;
+        }
+    }
+    return connect(fd, addr, length);
+}
+#endif
+
 int gvrInit(void)
 {
     const GvrGame *g = gvrCurrentGame();
@@ -389,6 +417,8 @@ int gvrInit(void)
         gvrFrameInstall(g);
 #ifdef _WIN32
     hookExecutableImport("system", (void *)gameSystem);
+#else
+    hookExecutableImport("connect", (void *)gameConnect);
 #endif
 #ifdef _WIN32
     // Its static constructors ask GL for its strings before main (on Linux

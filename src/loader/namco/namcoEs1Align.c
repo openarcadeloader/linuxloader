@@ -12,6 +12,7 @@
 
 #include "namcoEs1.h"
 #include "../common/alignedCall.h"
+#include "../common/importHook.h"
 #include "../log/log.h"
 
 void *namcoEs1AlignedPointer(void *function)
@@ -116,10 +117,13 @@ static const char *symbolVersion(const Elf32_Half *versym, const Elf32_Verneed *
 // loader for the executable (not the executable itself: a function whose
 // address the game takes is defined there, as its PLT entry, which jumps
 // through the slot being bound), from its own scope for a loaded library.
+// The loader's own through its handle (importTarget), not RTLD_DEFAULT: with
+// the TCP input, dlsym answers that with the bare input filter, and Puck Off
+// waited for ever for its MapNotify (x11Bridge.c's XIfEvent skipped).
 static void *resolve(const char *name, const char *version, struct link_map *obj, int isExe)
 {
     Dl_info self, def;
-    void *p = dlsym(RTLD_DEFAULT, name);
+    void *p = importTarget(name);
     void *scope = isExe ? RTLD_NEXT : (void *)obj;
 
     if (p && dladdr((void *)namcoEs1AlignImports, &self) && dladdr(p, &def) && def.dli_fbase == self.dli_fbase)
