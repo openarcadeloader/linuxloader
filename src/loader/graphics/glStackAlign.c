@@ -32,6 +32,7 @@
 #include <GL/glext.h>
 
 #include "../log/log.h"
+#include "../patching/patchResolution.h"
 
 #define REALIGN __attribute__((force_align_arg_pointer))
 
@@ -641,7 +642,7 @@ REALIGN void glFrustum(GLdouble left, GLdouble right, GLdouble bottom, GLdouble 
     if (real == NULL)
         real = resolveNext("glFrustum");
     if (real)
-        real(left, right, bottom, top, near_val, far_val);
+        real(left, right, bottom, top, near_val, frustumFar(far_val));
 }
 
 REALIGN void glGenBuffersARB(GLsizei n, GLuint * buffers)

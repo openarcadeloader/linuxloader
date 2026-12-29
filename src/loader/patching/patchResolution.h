@@ -60,6 +60,7 @@ extern "C" {
 #endif
 int initResolutionPatches();
 // Windows functions
+double frustumFar(double zFar);
 void bridgeglOrtho(GLdouble left, GLdouble right, GLdouble bottom, GLdouble top, GLdouble zNear, GLdouble zFar);
 void bridgeglCopyTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y,
                                GLsizei width, GLsizei height);

@@ -501,7 +501,7 @@ extern "C" void __attribute__((cdecl)) wrap_glFrustum(GLdouble left, GLdouble ri
                                                       GLdouble zFar)
 {
     if (glad_glFrustum)
-        glad_glFrustum(left, right, bottom, top, zNear, zFar);
+        glad_glFrustum(left, right, bottom, top, zNear, frustumFar(zFar));
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glEnableClientState(GLenum array)

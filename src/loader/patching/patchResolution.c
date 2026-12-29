@@ -2283,6 +2283,16 @@ void outrunLensFlareFix()
     setVariable(0x080ea17a + idx, (size_t)&lensFlareHorizFadeMargin); // 450.0 fade margin H
 }
 
+// glFrustum's far plane for R-Tuned and Virtua Fighter 5 (the same engine). Their 2D camera stands
+// (height / 2) / tan(fov / 2) from the screen's plane, 1.85 times the height, with a fixed far plane
+// at 3000: above 1620 lines (4K) all the 2D was behind it, a black screen with the sound.
+double frustumFar(double zFar)
+{
+    if ((gGrp == GROUP_VF5 || gId == R_TUNED_SBQW) && zFar == 3000.0 && gHeight > 1080)
+        return zFar * gHeight / 1080.0;
+    return zFar;
+}
+
 // A float's bits (memcpy: a read through a uint32_t pointer is undefined).
 static uint32_t floatBits(float f)
 {
