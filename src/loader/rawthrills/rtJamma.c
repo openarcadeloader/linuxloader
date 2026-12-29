@@ -744,12 +744,7 @@ static void updateGun(int g, JVSIO *io)
 // top left), for its crosshair: 0 off the screen.
 int rtJammaGunOnScreen(int gun, float *x, float *y)
 {
-    // Not before the gun leaves the middle: a player without one rests there.
-    static int moved[MAX_GUNS];
     if (!jammaGame || gun < 0 || gun >= jammaGame->jammaGunCount || gun >= MAX_GUNS || !aimValid[gun])
-        return 0;
-    moved[gun] |= fabs(aimX[gun] - 0.5) > 0.01 || fabs(aimY[gun] - 0.5) > 0.01;
-    if (!moved[gun])
         return 0;
     *x = (float)aimX[gun];
     *y = (float)aimY[gun];

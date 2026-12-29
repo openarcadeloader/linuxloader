@@ -5,8 +5,9 @@
 // else a ring and a cross drawn as windowsarcadeloader draws them (player 1
 // blue, player 2 red). CUSTOM_CROSSHAIRS_WIDTH x HEIGHT pixels of a 1280x960
 // picture (the default 64: a 15th of the screen's height), centred on each
-// gun's aim while it is on the screen. Drawn over the frame before the
-// swap, the fixed-function way, the game's state put back.
+// gun's aim while it is on the screen, once it has left the middle (a player
+// without a gun rests there). Drawn over the frame before the swap, the
+// fixed-function way, the game's state put back.
 
 #include <limits.h>
 #include <math.h>
@@ -41,6 +42,18 @@ static struct
 // The game's guns' aim and its directory (gunCrosshairDraw's).
 static int (*gunAim)(int gun, float *x, float *y);
 static const char *gameDirectory;
+
+// A gun's aim, 0 while its crosshair is hidden: off the screen, or not moved
+// from the middle since the start (a player without a gun rests there).
+static int crosshairAim(int gun, float *x, float *y)
+{
+    static int moved[CROSSHAIR_GUNS];
+
+    if (!gunAim(gun, x, y))
+        return 0;
+    moved[gun] |= fabsf(*x - 0.5f) > 0.01f || fabsf(*y - 0.5f) > 0.01f;
+    return moved[gun];
+}
 
 // Signed distance from a box of half sizes hx, hy centred on the origin.
 static float boxDistance(float x, float y, float hx, float hy)
@@ -138,7 +151,7 @@ static void drawCrosshairs(int x, int y, int width, int height, int window)
     if (!getConfig()->enableCrosshairs)
         return;
     for (int g = 0; g < CROSSHAIR_GUNS; g++)
-        any |= shown[g] = gunAim(g, &aimX[g], &aimY[g]);
+        any |= shown[g] = crosshairAim(g, &aimX[g], &aimY[g]);
     if (!any)
         return;
     float halfW = getConfig()->customCrossHairWidth * width / (2.f * 1280.f);
