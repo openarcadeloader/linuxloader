@@ -40,6 +40,8 @@ cp -a libs/linux_x86/libCg.so "$stage"/ll-deps/libCg2.so
 # the cabinet's NVIDIA driver, which Hummer Extreme links by name: any library will do
 ln -s ../libkswapapi.so "$stage"/ll-deps/fallback/libGLcore.so.1
 ln -s ../libkswapapi.so "$stage"/ll-deps/fallback/libnvidia-tls.so.1
+# Ghost Squad Evolution links it by name too, none of its functions called
+ln -s libncursesw.so.5 "$stage"/ll-deps/fallback/libncurses.so.5
 
 status=0
 for f in "$stage"/* "$stage"/ll-deps/* "$stage"/ll-deps/fallback/*; do

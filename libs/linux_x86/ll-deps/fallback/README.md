@@ -27,6 +27,7 @@ libPhysXLoader.so.1):
 Added by scripts/linux/make-batocera.sh: NVIDIA's Cg 3.1 (libCg.so, libCgGL.so, from
 ../../Cg-3.1.zip: Let's Go Jungle!, Wangan Midnight Maximum Tune 4 and 5DX+); libGLcore.so.1 and
 libnvidia-tls.so.1, the cabinet's NVIDIA driver, links to libkswapapi.so (Hummer Extreme names
-them, none of their functions called); the 64-bit ones (libs/linux_x64/ll-deps/fallback).
+them, none of their functions called); libncurses.so.5, a link to libncursesw.so.5 (Ghost Squad
+Evolution names it, none of its functions called); the 64-bit ones (libs/linux_x64/ll-deps/fallback).
 
 The Windows build has PhysX and Theora in libs/win32/ll-deps.

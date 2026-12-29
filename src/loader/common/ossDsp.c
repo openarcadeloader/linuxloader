@@ -53,6 +53,7 @@ typedef struct
 #include <SDL3/SDL.h>
 
 #include "ossDsp.h"
+#include "../config/config.h"
 #include "../rawthrills/rawthrills.h"
 #include "../namco/namcoEs1.h"
 #include "../teamplay/teamplay.h"
@@ -132,9 +133,18 @@ static SDL_AudioSpec dspSpec = {SDL_AUDIO_S16LE, 2, 44100};
 static int fragments = DSP_FRAGMENTS;
 static int fragmentSize = DSP_FRAGMENT_SIZE;
 
+// Ghost Squad Evolution's snd_util.so: OpenAL 0.0.8 too, its OSS backend.
+extern uint32_t gId;
+
+static bool isGhostSquadEvolution(void)
+{
+    return gId == GHOST_SQUAD_EVOLUTION_SBNJ;
+}
+
 int ossDspIsPath(const char *path)
 {
-    return (isRawThrillsGame() || isNamcoEs1Game() || isTeamplayGame() || isIgsGame() || isItechGame() || isPaokaiGame() || isGvrGame()
+    return (isRawThrillsGame() || isNamcoEs1Game() || isTeamplayGame() || isIgsGame() || isItechGame() || isPaokaiGame() || isGvrGame() ||
+            isGhostSquadEvolution()
 #ifdef __linux__
             || isByoyoyoGame()
 #endif
