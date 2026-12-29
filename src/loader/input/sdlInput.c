@@ -2543,6 +2543,14 @@ static void mapUnmappedActions(void)
         for (int p = PLAYER_1; p <= MAX_PLAYERS && !mapped; p++)
             gJvsMap[p][natural[i].action] = natural[i].map;
     }
+    // A gun's aim in a game that is not a gun game's (Kung Fu Panda): each
+    // player's channels, as a gun game's.
+    if (gJvsMap[PLAYER_1][LA_GunX].call_type == JVS_CALL_NONE && gJvsMap[PLAYER_1][LA_GunY].call_type == JVS_CALL_NONE)
+        for (int p = PLAYER_1; p <= MAX_PLAYERS; p++)
+        {
+            gJvsMap[p][LA_GunX] = (JVSActionMapping){JVS_CALL_ANALOGUE, (JVSInput)(ANALOGUE_1 + (p - 1) * 2)};
+            gJvsMap[p][LA_GunY] = (JVSActionMapping){JVS_CALL_ANALOGUE, (JVSInput)(ANALOGUE_2 + (p - 1) * 2)};
+        }
 }
 
 int initSdlInputMappings(void)

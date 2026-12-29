@@ -5,7 +5,8 @@
 // docs/kung-fu-panda.md) and the three file openers read them so.
 //
 // The cabinet has six pads around the screen, three for each hand: top and
-// bottom of a side, and the bottom edge's half.
+// bottom of a side, and the bottom edge's half. Light guns (and the mouse)
+// play it too: a shot at a target is a hit on its pad.
 #include "rtGame.h"
 
 #include <stdint.h>
@@ -15,6 +16,7 @@
 #include "rawthrills.h"
 #include "../common/desktopInput.h"
 #include "../hardware/lindbergh/jvs.h"
+#include "../input/tcpInput.h"
 
 #define PAD_AXIS_HELD 16000
 
@@ -28,12 +30,89 @@ void rtKfpInstall(const RtGame *game)
     rtPmFreeplay("Kung Fu Panda");
 }
 
+// The guns. Each pad has one place on the screen where its targets, Shifu's
+// dumplings and the menus' buttons come (between the two for the last ones):
+// a shot presses the pad of the nearest, for a few frames.
+#define GUNS 2
+#define SHOT_FRAMES 3
+#define SHOT_RADIUS 0.34f // of the picture's height
+#define PICTURE_ASPECT (1360.f / 768.f)
+
+static const struct
+{
+    uint16_t io;
+    float x, y;
+} places[] = {
+    {KFP_IO_LEFT_TOP, .17f, .30f},    {KFP_IO_LEFT_BOTTOM, .17f, .63f},  {KFP_IO_BOTTOM_LEFT, .36f, .81f},
+    {KFP_IO_BOTTOM_RIGHT, .63f, .81f}, {KFP_IO_RIGHT_BOTTOM, .82f, .63f}, {KFP_IO_RIGHT_TOP, .82f, .30f},
+};
+#define PLACES (sizeof(places) / sizeof(places[0]))
+
+// Frames left of each place's press.
+static int shotFrames[PLACES];
+
+// An evdev gun's trigger is BUTTON_1, a pad of a controller without aim.
+static int evdevGun(int gun)
+{
+    return !rtIoFromDesktop() && !tcpInputEnabled() && inputAxisMapped(gun ? "ANALOGUE_3" : "ANALOGUE_1");
+}
+
+static int triggerHeld(int gun)
+{
+    if (rtIoFromDesktop())
+        return gun ? !!(desktopInputState()->state.inputSwitch[PLAYER_2] & BUTTON_1)
+                   : !!(desktopPointerButtons() & DESKTOP_POINTER_LEFT);
+    // The launcher's: BUTTON_4, which no pad has.
+    if (tcpInputEnabled())
+        return !!(getJVSIO()->state.inputSwitch[PLAYER_1 + gun] & BUTTON_4);
+    return evdevGun(gun) && (getJVSIO()->state.inputSwitch[PLAYER_1 + gun] & BUTTON_1);
+}
+
+// Once a frame.
+static void updateShots(void)
+{
+    static int last[GUNS];
+
+    for (size_t i = 0; i < PLACES; i++)
+        if (shotFrames[i])
+            shotFrames[i]--;
+    for (int gun = 0; gun < GUNS; gun++)
+    {
+        int held = triggerHeld(gun), pressed = held && !last[gun], nearest = -1;
+        float x, y, best = SHOT_RADIUS * SHOT_RADIUS;
+
+        last[gun] = held;
+        if (!pressed || !rtGunOnScreen(gun, &x, &y))
+            continue;
+        for (size_t i = 0; i < PLACES; i++)
+        {
+            float dx = (x - places[i].x) * PICTURE_ASPECT, dy = y - places[i].y;
+            float distance = dx * dx + dy * dy;
+            if (distance < best)
+            {
+                best = distance;
+                nearest = (int)i;
+            }
+        }
+        if (nearest >= 0)
+            shotFrames[nearest] = SHOT_FRAMES;
+    }
+}
+
+static int padShot(uint16_t io)
+{
+    for (size_t i = 0; i < PLACES; i++)
+        if (places[i].io == io)
+            return shotFrames[i] > 0;
+    return 0;
+}
+
 // The pads from the desktop: W, A, S for the left hand's (side top, side
 // bottom, bottom edge) and Up, Right, Down for the right's; on a gamepad, up,
 // left, down of the d-pad and Y, B, A, L1 and R1 the side tops too. From
 // evdev, as kfpIoInputs says. The gamepad's right stick is the volume
 // switches, which move through the operator menu.
-int rtKfpIoSwitch(uint16_t io, int held)
+static int padHeld(uint16_t io, int held)
 {
     static const struct
     {
@@ -51,6 +130,9 @@ int rtKfpIoSwitch(uint16_t io, int held)
 
     if (!rtIoFromDesktop())
     {
+        // An evdev gun's trigger is not the pad.
+        if (io == KFP_IO_BOTTOM_RIGHT && evdevGun(0))
+            held = !!(desktopKeyboardState()->state.inputSwitch[PLAYER_1] & BUTTON_DOWN);
         // A controller through evdev: the left hand's keys too.
         for (size_t i = 0; i < 3; i++)
             if (pads[i].io == io)
@@ -75,4 +157,12 @@ int rtKfpIoSwitch(uint16_t io, int held)
                (pads[i].other >= 0 && desktopGamepadButton(pads[i].other));
     }
     return held;
+}
+
+int rtKfpIoSwitch(uint16_t io, int held)
+{
+    // The first of a frame's (kfpIoInputs).
+    if (io == KFP_IO_VOL_UP)
+        updateShots();
+    return padHeld(io, held) || padShot(io);
 }

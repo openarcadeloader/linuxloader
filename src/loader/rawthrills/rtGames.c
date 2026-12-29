@@ -2685,6 +2685,7 @@ static const RtGame rtGames[] = {
         .ioDesktop = 1,
         .ioPad = 1,
         .ioSwitch = rtKfpIoSwitch,
+        .frameDraw = rtCrosshairFrameDraw,
     },
     {
         .crc32 = PACMAN_CHOMP_MANIA_RT,

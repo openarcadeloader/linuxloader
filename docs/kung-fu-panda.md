@@ -54,3 +54,15 @@ the texts use `azuki75`, scaled.
 5 coin (4 for a game), 1 start, F2 test and select, F1 service and back, Page
 Up/Down (right stick) volume and menu. `[Emulation] FREEPLAY` as Barrel of
 Monkeys.
+
+## Light guns, mouse
+
+Not the cabinet's: a shot at a target, a dumpling or a menu's button hits its
+pad (`rtKfp.c`, `places`: the nearest of the six within a third of the screen's
+height; the middle of the screen hits nothing). Two guns. A shot at a spiked
+ball hits it too, as its pad does.
+
+The trigger is the mouse's left button (or a Windows raw input gun's), with
+evdev `BUTTON_1` of a player whose `ANALOGUE_1`/`2` (`3`/`4`) are mapped, with
+the launcher's input `Button4`. `[CrossHairs] ENABLE_CROSSHAIRS` draws the
+crosshairs.

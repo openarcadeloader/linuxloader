@@ -10,6 +10,19 @@
 // x, y, width, height: the window's drawable area, from its bottom left.
 void rtCrosshairFrameDraw(int x, int y, int width, int height)
 {
+    int frameX, frameWidth, frameHeight, boxX, boxWidth;
+    // As rtJammaCrosshairFrameDraw: into the frame the present scales over
+    // the window, or a 4:3 picture's box (Kung Fu Panda on a larger screen).
+    if (frameScaleFrameSize(&frameX, &frameWidth, &frameHeight))
+    {
+        gunCrosshairDraw(frameX, 0, frameWidth, frameHeight, 0, rtGameDir(), rtGunOnScreen);
+        return;
+    }
+    if (frameScaleBorderBox(width, &boxX, &boxWidth))
+    {
+        x += boxX;
+        width = boxWidth;
+    }
     gunCrosshairDraw(x, y, width, height, 1, rtGameDir(), rtGunOnScreen);
 }
 
