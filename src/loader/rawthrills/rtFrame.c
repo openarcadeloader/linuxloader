@@ -381,8 +381,11 @@ void rtSdlSwapBuffers(void)
     if (real)
         real();
     frameEnd();
-    // (no limiter here: with a frame limit kept, the game's own pace stays)
-    vsyncFrame();
+    // (frameTiming asks vsyncFrame first)
+    if (getConfig()->fpsLimiter)
+        frameTiming();
+    else
+        vsyncFrame();
 }
 #else
 void SDL_GL_SwapBuffers(void)
