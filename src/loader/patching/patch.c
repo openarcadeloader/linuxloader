@@ -410,6 +410,9 @@ int initPatch()
             {
                 detourFunction(0x0804e1e4, gl_ProgramStringARB);
             }
+            // Its motor drive board is not there (Error ABX01, MOTOR DRIVE COMMUNICATION ERROR): a
+            // cabinet that does not move, whatever its settings say
+            detourFunction((size_t)findStaticFnAddr("_Z24is_config_cabinet_movingv"), stubRetZero);
             // Disable Controllers
             detourFunction((size_t)findStaticFnAddr("_Z11init_io_usbv"), stubReturn);
             detourFunction((size_t)findStaticFnAddr("_Z11ctrl_io_usbv"), stubReturn);
@@ -436,6 +439,9 @@ int initPatch()
             {
                 detourFunction(0x0804e1e4, gl_ProgramStringARB);
             }
+            // Its motor drive board is not there (Error ABX01, MOTOR DRIVE COMMUNICATION ERROR): a
+            // cabinet that does not move, whatever its settings say
+            detourFunction((size_t)findStaticFnAddr("_Z24is_config_cabinet_movingv"), stubRetZero);
             // Disable Controllers
             detourFunction((size_t)findStaticFnAddr("_Z11init_io_usbv"), stubReturn);
             detourFunction((size_t)findStaticFnAddr("_Z11ctrl_io_usbv"), stubReturn);
@@ -467,6 +473,9 @@ int initPatch()
             {
                 detourFunction(0x0804e1ec, gl_ProgramStringARB);
             }
+            // Its motor drive board is not there (Error ABX01, MOTOR DRIVE COMMUNICATION ERROR): a
+            // cabinet that does not move, whatever its settings say
+            detourFunction((size_t)findStaticFnAddr("_Z24is_config_cabinet_movingv"), stubRetZero);
             // Disable Controllers
             detourFunction((size_t)findStaticFnAddr("_Z11init_io_usbv"), stubReturn);
             detourFunction((size_t)findStaticFnAddr("_Z11ctrl_io_usbv"), stubReturn);
@@ -562,6 +571,9 @@ int initPatch()
             {
                 detourFunction(0x0804e1e4, gl_ProgramStringARB);
             }
+            // Its motor drive board is not there (Error ABX01, MOTOR DRIVE COMMUNICATION ERROR): a
+            // cabinet that does not move, whatever its settings say
+            detourFunction((size_t)findStaticFnAddr("_Z24is_config_cabinet_movingv"), stubRetZero);
             // Disable Controllers
             detourFunction((size_t)findStaticFnAddr("_Z11init_io_usbv"), stubReturn);
             detourFunction((size_t)findStaticFnAddr("_Z11ctrl_io_usbv"), stubReturn);
@@ -588,6 +600,9 @@ int initPatch()
             {
                 detourFunction(0x0804e1ec, gl_ProgramStringARB);
             }
+            // Its motor drive board is not there (Error ABX01, MOTOR DRIVE COMMUNICATION ERROR): a
+            // cabinet that does not move, whatever its settings say
+            detourFunction((size_t)findStaticFnAddr("_Z24is_config_cabinet_movingv"), stubRetZero);
             // Disable Controllers
             detourFunction((size_t)findStaticFnAddr("_Z11init_io_usbv"), stubReturn);
             detourFunction((size_t)findStaticFnAddr("_Z11ctrl_io_usbv"), stubReturn);
