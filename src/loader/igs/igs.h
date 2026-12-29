@@ -48,6 +48,8 @@ void igsIoInstall(const IgsGame *game);
 
 // The A27 board and /dev/pccard0 (igsA27.c), for a game with an a27Rom.
 void igsA27Install(const IgsGame *game, const char *gameDir);
+// Whether the game has a touch screen (its a27Touch).
+int igsA27Touch(void);
 void igsWedoInstall(const IgsGame *game, const char *gameDir);
 // Go Go Ball 2 DX's A27 board, answered at its mailbox (igsGgb.c).
 void igsGgbInstall(const IgsGame *game, const char *gameDir);

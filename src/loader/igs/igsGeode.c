@@ -31,6 +31,7 @@
 #include "igsGame.h"
 #include "../graphics/fpsLimiter.h"
 #include "../config/config.h"
+#include "../input/tcpInput.h"
 #include "../log/log.h"
 #include "../patching/flowControl.h"
 #include "../../minhook/include/MinHook.h"
@@ -294,6 +295,39 @@ __attribute__((force_align_arg_pointer)) static void videoMemoryInit(void)
     *(uint8_t **)(uintptr_t)game->geode[IGS_GEODE_VMM_END] = fb + FB_SIZE - 1;
 }
 
+// [CrossHairs] ENABLE_CROSSHAIRS, on the touch screen games: a dot where the
+// touch pointer is (a gamepad's, a gun's), over the window's copy of the
+// frame only, the game's own left alone: red ringed in white, yellow while
+// it touches. Shown once it has moved.
+static void touchPointerDraw(uint8_t *out, int w, int h, unsigned pitch, int bpp)
+{
+    static int firstX = -1, firstY, moved;
+    int mx, my, held, radius = h / 80 > 4 ? h / 80 : 4;
+
+    igsGeodeMouse(&mx, &my, &held);
+    if (firstX < 0)
+    {
+        firstX = mx;
+        firstY = my;
+    }
+    moved |= mx != firstX || my != firstY || held;
+    if (!moved)
+        return;
+    for (int y = my - radius; y <= my + radius; y++)
+        for (int x = mx - radius; x <= mx + radius; x++)
+        {
+            int d = (x - mx) * (x - mx) + (y - my) * (y - my);
+            if (x < 0 || y < 0 || x >= w || y >= h || d > radius * radius)
+                continue;
+            int ring = d > (radius - 2) * (radius - 2);
+            uint8_t *p = out + (unsigned)y * pitch + (unsigned)x * (unsigned)(bpp / 8);
+            if (bpp == 32)
+                *(uint32_t *)p = ring ? 0xffffff : held ? 0xffe000 : 0xff2020;
+            else
+                *(uint16_t *)p = ring ? 0xffff : held ? 0xff00 : 0xf904;
+        }
+}
+
 // A frame shown in the SDL 1.2 window (its pixels RGB 565 or, bpp 32,
 // XRGB 8888), the mouse read for the touch screen; timed by the FPS limiter
 // when timed.
@@ -371,6 +405,8 @@ void igsGeodePresent(const void *pixels, unsigned w, unsigned h, unsigned pitch,
         uint8_t *out = *(uint8_t **)((const uint8_t *)screen + 20);
         for (unsigned y = 0; y < h; y++)
             memcpy(out + y * spitch, (const uint8_t *)pixels + y * pitch, w * (unsigned)(bpp / 8));
+        if (igsA27Touch() && getConfig()->enableCrosshairs)
+            touchPointerDraw(out, (int)w, (int)h, spitch, bpp);
         unlockSurface(screen);
         flip(screen);
     }
@@ -380,7 +416,20 @@ void igsGeodePresent(const void *pixels, unsigned w, unsigned h, unsigned pitch,
     static uint8_t (*getMouseState)(int *, int *);
     if (!getMouseState)
         getMouseState = dlsym(RTLD_DEFAULT, "SDL_GetMouseState");
-    if (getMouseState)
+    // (TCP input: the launcher's pointer itself, SDL's following only the
+    // motion events, which are taken out)
+    float px, py;
+    unsigned int pressed;
+    if (tcpInputEnabled())
+    {
+        if (tcpInputPointer(&px, &py, &pressed))
+        {
+            __atomic_store_n(&mouseX, (int)(px * (float)(w - 1)), __ATOMIC_RELAXED);
+            __atomic_store_n(&mouseY, (int)(py * (float)(h - 1)), __ATOMIC_RELAXED);
+            __atomic_store_n(&mouseHeld, (pressed & 1) != 0, __ATOMIC_RELAXED);
+        }
+    }
+    else if (getMouseState)
     {
         int mx = 0, my = 0;
         uint8_t buttons = getMouseState(&mx, &my);

@@ -1153,6 +1153,11 @@ static void *touchThread(void *arg)
     }
 }
 
+int igsA27Touch(void)
+{
+    return touchScreen;
+}
+
 static int touchOpen(void)
 {
     int pair[2];
