@@ -1047,6 +1047,11 @@ ssize_t sharedRead(int fd, void *buf, size_t count)
         return rideboardRead(fd, buf, count);
     }
 
+    if (motionboardIsFd(fd))
+    {
+        return motionboardRead(fd, buf, count);
+    }
+
     if (fd == hooks[SERIAL0] && getConfig()->emulateDriveboard)
     {
         return driveboardRead(fd, buf, count);
@@ -1266,6 +1271,11 @@ ssize_t sharedWrite(int fd, const void *buf, size_t count)
     if (fd == hooks[SERIAL0] && getConfig()->emulateRideboard)
     {
         return rideboardWrite(fd, buf, count);
+    }
+
+    if (motionboardIsFd(fd))
+    {
+        return motionboardWrite(fd, buf, count);
     }
 
     if (fd == hooks[SERIAL0] && getConfig()->emulateDriveboard)
@@ -1603,6 +1613,10 @@ int sharedSelect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
     {
         return baseboardSelect(nfds, readfds, writefds, exceptfds, timeout);
     }
+
+    if (motionboardIsFd(hooks[SERIAL1]) &&
+        (linuxFdIsSet(nfds, hooks[SERIAL1], readfds) || linuxFdIsSet(nfds, hooks[SERIAL1], writefds)))
+        return 1;
 
     if ((getConfig()->emulateHW210CardReader == 1 || getConfig()->emulateDriveboard == 1) &&
         (gGrp != GROUP_ID5 && gGrp != GROUP_ID4_EXP && gGrp != GROUP_ID4_JAP))

@@ -69,7 +69,7 @@ int createDefaultIni(const char *filePath)
     fprintf(file, "# Set to true to emulate the driveboard used in driving games\n");
     fprintf(file, "# If this is set to false, then the emulator will route the traffic to one of the serial ports\n");
     fprintf(file, "EMULATE_DRIVEBOARD = AUTO\n\n");
-    fprintf(file, "# Set to true to emulate the motion board from Outrun 2 SP SDX\n");
+    fprintf(file, "# Set to true to emulate the motion board from Outrun 2 SP SDX and Hummer SDLX\n");
     fprintf(file, "# If this is set to false, then the emulator will route the traffic to one of the serial ports\n");
     fprintf(file, "EMULATE_MOTIONBOARD = AUTO\n\n");
     fprintf(file, "# Set to true to enable card reader emulation in Virtua Tennis 3 or R-Tuned\nEMULATE_HW210_CARDREADER = AUTO\n\n");

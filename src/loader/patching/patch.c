@@ -706,8 +706,10 @@ int initPatch()
 
             // While we can't get into the test menu, immidiately return from the
             // call to clSteerErrorDisp::run that complains about the calibration
-            // values.
-            patchMemoryFromString(0x082e99ec, "C3");
+            // values, as done ("mov $1,%al; ret"): the byte a lone ret leaves
+            // there is 0 with the motion board on, and the game stayed on
+            // "Unable to recognize STEERING MOTOR DRIVE BD".
+            patchMemoryFromString(0x082e99ec, "B001C3");
             // Fixes Black screen after finishing the race
             patchMemoryFromString(0x08078b84, "C3");
 
