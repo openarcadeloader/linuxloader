@@ -47,6 +47,40 @@ int attribsSetCount = sizeof(attribsSet) / sizeof(SearchReplace);
 
 #define XDLT_STD_BLKSIZE (1024 * 8)
 
+// The House of the Dead 4's std.dat0 in a dump whose shaders were already modified, by the patches
+// this loader had before they set the texture coordinates at the start of main(): the current
+// patch does not apply to it, and Mesa draws no texture (The House of the Dead 4 Special). Its
+// text with that part added, NULL when the file is not that one.
+static char *hod4AddTexCoordInit(mmfile_t *file, size_t *size)
+{
+    static const char marker[] = "void main( void )\r\n{\r\n";
+    static const char init[] = "        nnglvTexCoord01 = vec4(0.0);\r\n"
+                               "        nnglvTexCoord23 = vec4(0.0);\r\n"
+                               "        nnglvTexCoord45 = vec4(0.0);\r\n"
+                               "        nnglvTexCoord67 = vec4(0.0);\r\n";
+    const size_t initSize = sizeof(init) - 1;
+    size_t length = xdl_mmfile_size(file);
+    char *text = malloc(length + initSize + 1);
+
+    if (!text)
+        return NULL;
+    xdl_seek_mmfile(file, 0);
+    length = xdl_read_mmfile(file, text, length);
+    text[length] = '\0';
+    char *body = strstr(text, marker);
+    // "attribute vec4 nnglaMtxIdx": the older patch's (ivec4 in the original)
+    if (!body || !strstr(text, "attribute vec4 nnglaMtxIdx;") || strstr(text, "nnglvTexCoord01 = vec4(0.0);"))
+    {
+        free(text);
+        return NULL;
+    }
+    body += sizeof(marker) - 1;
+    memmove(body + initSize, body, text + length + 1 - body);
+    memcpy(body, init, initSize);
+    *size = length + initSize;
+    return text;
+}
+
 /**
  *   We check if the shader being loaded is one of the ones in the list of files
  * we need to patch
@@ -853,7 +887,18 @@ void cacheModedShaderFiles()
         ecb.outf = handle_patch;
         if (xdl_bpatch(&oriFile, &patch, &ecb))
         {
-            log_error("Error patching shaders, are you sure your files are original?\n");
+            size_t size = 0;
+            char *text = NULL;
+            if ((gGrp == GROUP_HOD4 || gGrp == GROUP_HOD4_SP) && strcmp(shaderFilesToPatch[x].fileName, "std.dat0") == 0)
+                text = hod4AddTexCoordInit(&oriFile, &size);
+            if (text)
+            {
+                log_info("%s: already modified by an older loader, texture coordinates fixed\n", shaderFilesToPatch[x].fileName);
+                shaderFilesToPatch[x].shaderBufferSize = size;
+                shaderFilesToPatch[x].shaderBuffer = text;
+            }
+            else
+                log_error("Error patching shaders, are you sure your files are original?\n");
         }
         else
         {
