@@ -31,7 +31,8 @@
 // Raw Thrills, g6 engine; like Big Buck HD Wild, the CRC of the patched copy
 // (0xd394437b is the untouched file).
 #define PINK_PANTHER_RT 0x2a0ca1ef
-#define ALIENS_ARMAGEDDON_RT 0x1e59ce21                          // Raw Thrills, g6 engine
+#define ALIENS_ARMAGEDDON_RT 0x1e59ce21                          // Raw Thrills, g6 engine, v3.90
+#define ALIENS_ARMAGEDDON_400_RT 0x036de37a                      // v4.00
 // Raw Thrills, g6 engine, an envelope dump; the CRC of the patched copy
 // (0x12b2ad06 is the untouched file).
 #define ANGRY_BIRDS_RT 0x5cf3dd99

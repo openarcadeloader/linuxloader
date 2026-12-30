@@ -25,11 +25,25 @@ static unsigned char *auditRecord(const char *name)
     return record;
 }
 
+static void installRecords(size_t prologue)
+{
+    *(void **)&auditRecordOrig = rtTrampoline("AuditRecord", prologue);
+    if (!auditRecordOrig || rtDetour("AuditRecord", auditRecord) != 0)
+        log_error("Raw Thrills: gun calibration records not answered, the setup wizard stays");
+}
+
 void rtBbhrInstall(const RtGame *game)
 {
     (void)game;
     // "push %ebx; sub $0x18,%esp; mov 0x20(%esp),%ebx"
-    *(void **)&auditRecordOrig = rtTrampoline("AuditRecord", 8);
-    if (!auditRecordOrig || rtDetour("AuditRecord", auditRecord) != 0)
-        log_error("Raw Thrills: gun calibration records not answered, the setup wizard stays");
+    installRecords(8);
+}
+
+// Aliens Armageddon has the same records and word: its boot (v4.00: 0x807eb95)
+// asks for each gun's trigger and targets while they are the defaults.
+void rtAaInstall(const RtGame *game)
+{
+    (void)game;
+    // "push %ebp; mov %esp,%ebp; sub $0x18,%esp"
+    installRecords(6);
 }

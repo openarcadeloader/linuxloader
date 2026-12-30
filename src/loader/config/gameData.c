@@ -27,6 +27,7 @@ static const GameData gameData[] = {
     {DEAL_OR_NO_DEAL_UK_RT, "Deal or No Deal UK", "deal-or-no-deal-uk", "Raw Thrills", "RT-DONDUK", "2009", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {DEAL_OR_NO_DEAL_DELUXE_RT, "Deal or No Deal Deluxe", "deal-or-no-deal-deluxe", "Raw Thrills", "RT-DONDDLX", "2012", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {ALIENS_ARMAGEDDON_RT, "Aliens Armageddon", "aliens-armageddon", "Raw Thrills", "RT-AA", "2014", "1360x768", WORKING, NO_JVS_IO, SHOOTING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
+    {ALIENS_ARMAGEDDON_400_RT, "Aliens Armageddon v4.00", "aliens-armageddon", "Raw Thrills", "RT-AA", "2014", "1360x768", WORKING, NO_JVS_IO, SHOOTING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {ANGRY_BIRDS_RT, "Angry Birds Arcade", "angry-birds", "Raw Thrills", "RT-AB", "2016", "768x1360", WORKING, NO_JVS_IO, SHOOTING, 768, 1360, -1, 0, 0, 0, 0, 0, 0, RED},
     {MOTOGP_RT, "MotoGP", "motogp", "Raw Thrills", "RT-MGP", "2016", "1360x768", NOT_WORKING, NO_JVS_IO, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {MOTOGP_116_RT, "MotoGP v1.16", "motogp", "Raw Thrills", "RT-MGP", "2016", "1360x768", NOT_WORKING, NO_JVS_IO, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},

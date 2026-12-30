@@ -202,6 +202,9 @@ Terminator Salvation's format (16-byte names, about 14,700 answers, and
 reads byte `0x3a` of it, and 4 there would select a second set of gun
 slots rather than the IR camera's. The recording has 0, which is right.
 
+v4.00 (the service discs' files, no HASP Envelope) is the same code moved by up
+to `+0xe40`, with its own symbol table; it takes the same recording.
+
 ## Worked example: Halo Fireteam Raven (64-bit, g7)
 
 Halo is a 64-bit memory dump and does not go through this framework; it has its
