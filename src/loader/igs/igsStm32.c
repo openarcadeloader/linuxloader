@@ -1280,7 +1280,8 @@ static void opSample(IgsStm32 *s)
     memset(s->inputs, 0, sizeof(s->inputs));
     if (io->state.inputSwitch[SYSTEM] & BUTTON_TEST)
         s->inputs[0] |= 1;
-    if (jvs)
+    // (TCP input: the launcher's pads and keyboard, read as the pads below)
+    if (jvs && !tcpInputEnabled())
         return;
     unsigned extra = desktopKeyboardExtra();
     for (int k = 0; k < (int)(sizeof(keys) / sizeof(keys[0])); k++)
@@ -1291,7 +1292,8 @@ static void opSample(IgsStm32 *s)
     for (int p = 0; p < 4; p++)
     {
         for (int i = 0; i < (int)(sizeof(pad) / sizeof(pad[0])); i++)
-            if (desktopPlayerGamepadButton(p, pad[i][0]))
+            // (TCP input: R3 is the test switch, not coin out too)
+            if (!(jvs && pad[i][0] == SDL_GAMEPAD_BUTTON_RIGHT_STICK) && desktopPlayerGamepadButton(p, pad[i][0]))
                 opPress(s, p, pad[i][1]);
         if (desktopPlayerGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000)
             opPress(s, p, OP_SHARK);
