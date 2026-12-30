@@ -2,7 +2,8 @@
 
 ShaderFilesToMod vt3ShaderFilesToMod[] = {{"/shader/baka.fx", 0, ""},        {"/shader/main_p.fx", 0, ""},
                                           {"/shader/main_v.fx", 0, ""},      {"/shader/no_transform_v.fx", 0, ""},
-                                          {"/shader/synthesis_v.fx", 0, ""}, {"/shader/Cg/inc/es_shd_vsin.cg", 0, ""}};
+                                          {"/shader/synthesis_v.fx", 0, ""}, {"/shader/synthesis_p.fx", 0, ""},
+                                          {"/shader/Cg/inc/es_shd_vsin.cg", 0, ""}};
 
 int vt3FilesToModCount = sizeof(vt3ShaderFilesToMod) / sizeof(ShaderFilesToMod);
 

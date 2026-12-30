@@ -287,6 +287,23 @@ uint32_t cleanElfCRC32[] = {
 
 int cleanElfCRC32Count = sizeof(cleanElfCRC32) / sizeof(uint32_t);
 
+#ifdef __linux__
+// Virtua Tennis 3 (not its test mode's programs, which compile no shader).
+static bool isVirtuaTennis3()
+{
+    switch (elfCrc)
+    {
+        case 0x0E4BF4B1: // DVP-0005
+        case 0xE4C64D01: // DVP-0005A
+        case 0xA4BDB9E2: // DVP-0005B
+        case 0x987AE3FF: // DVP-0005C
+            return true;
+        default:
+            return false;
+    }
+}
+#endif
+
 bool isIDGame()
 {
     switch (elfCrc)
@@ -814,6 +831,20 @@ void setEnvironmentVariables(const char *ldLibPath, const char *originalDir, con
     free(ldLibPathCopy);
 
 #ifdef __linux__
+    // Virtua Tennis 3: its own Cg (2005) compiles the shaders used without an
+    // NVIDIA card wrong (no player bodies, or no start at all): ours first.
+    if (isVirtuaTennis3() && access("/proc/driver/nvidia/version", F_OK) != 0 && appImgRoot == NULL && originalDir != NULL &&
+        originalDir[0] != '\0')
+    {
+        char cgPath[MAX_PATH_LENGTH + 32];
+        snprintf(cgPath, sizeof(cgPath), "%s/ll-deps/fallback", originalDir);
+        if (dirExists(cgPath) && strlen(newLdLibPath) + strlen(cgPath) + 2 <= sizeof(newLdLibPath))
+        {
+            strcat(newLdLibPath, ":");
+            strcat(newLdLibPath, cgPath);
+        }
+    }
+
     // An IT game's lib/ is its cabinet's /game/dynamic/lib: its drivers and
     // the cabinet's own glibc, which no library of today can load.
     if (itechGetGameByFileCrc(elfCrc))
