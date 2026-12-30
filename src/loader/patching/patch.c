@@ -259,6 +259,27 @@ int amDipswGetData(uint8_t *dip)
     return 0;
 }
 
+// Initial D's file card is larger (up to 0x46 bytes) than the card reader whose
+// place it takes (0x30 or 0x34 allocated): it wrote over the next object, a crash
+// when a game started. classAddr: the class set in the new object; its size is
+// the "operator new" argument just before.
+static void enlargeCardObject(size_t classAddr)
+{
+    for (size_t addr = classAddr - 12; addr > classAddr - 0x80; addr--)
+    {
+        const uint8_t *code = (const uint8_t *)addr;
+        // mov dword [esp], size; call operator new
+        if (code[0] == 0xc7 && code[1] == 0x04 && code[2] == 0x24 && code[7] == 0xe8)
+        {
+            uint32_t size;
+            memcpy(&size, code + 3, sizeof(size));
+            if (size >= 0x30 && size < 0x80)
+                setVariable(addr + 3, 0x80);
+            return;
+        }
+    }
+}
+
 void _putConsole(const char *format, ...)
 {
     va_list args;
@@ -1021,6 +1042,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0820716e, "48d479"); // RealCard --> FileCard
+                enlargeCardObject(0x0820716e);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1102,6 +1124,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0820722e, "c8d179"); // RealCard --> FileCard
+                enlargeCardObject(0x0820722e);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1183,6 +1206,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x082082e8, "88fa79"); // RealCard --> FileCard
+                enlargeCardObject(0x082082e8);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1252,6 +1276,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x081f1e27, "28c777"); // RealCard --> FileCard
+                enlargeCardObject(0x081f1e27);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1322,6 +1347,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x081f1f67, "e8c977"); // RealCard --> FileCard
+                enlargeCardObject(0x081f1f67);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1391,6 +1417,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x081f27be, "485278"); // RealCard --> FileCard
+                enlargeCardObject(0x081f27be);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1462,6 +1489,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x081f2c2e, "e82878"); // RealCard --> FileCard
+                enlargeCardObject(0x081f2c2e);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1578,6 +1606,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0820a911, "a8a07c"); // RealCard --> FileCard
+                enlargeCardObject(0x0820a911);
                 patchMemoryFromString(0x081909a3, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -1647,6 +1676,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0820a921, "88a9"); // RealCard --> FileCard
+                enlargeCardObject(0x0820a921);
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
                 idCardSize = 1824;
@@ -1723,6 +1753,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0828573a, "489c9b"); // RealCard --> FileCard
+                enlargeCardObject(0x0828573a);
                 patchMemoryFromString(0x081cf8c3, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -1821,6 +1852,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x082923ad, "48519e"); // RealCard --> FileCard 089e5144
+                enlargeCardObject(0x082923ad);
                 patchMemoryFromString(0x081d6ae3, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -1923,6 +1955,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0829254d, "88539e"); // RealCard --> FileCard 089e5144
+                enlargeCardObject(0x0829254d);
                 patchMemoryFromString(0x081d6c83, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -2007,6 +2040,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0828471a, "889b9b"); // RealCard --> FileCard 089e5144
+                enlargeCardObject(0x0828471a);
                 patchMemoryFromString(0x081ce9a3, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -2085,6 +2119,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x0828575a, "a8a5"); // RealCard --> FileCard 089e5144
+                enlargeCardObject(0x0828575a);
                 patchMemoryFromString(0x081cf903, "eb");   // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
@@ -2169,6 +2204,7 @@ int initPatch()
             if (getConfig()->emulateIDCardReader)
             {
                 patchMemoryFromString(0x08292860, "28f29d"); // RealCard --> FileCard 089e5144
+                enlargeCardObject(0x08292860);
                 patchMemoryFromString(0x081d7023, "eb");     // Fixes crash in findCardFiles
                 patchMemoryFromString((size_t)findStaticFnAddr("_ZN11cFileCardIF9emulationEv") + 0x21, "74");
                 detourFunction((size_t)findStaticFnAddr("_ZN11_sInterface10checkTrgOnENS_11PORT_NUMBEREm"), checkTrgOn);
