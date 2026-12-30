@@ -228,6 +228,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->enableCrosshairs = 0;
     cfg->gsevoCrosshairAlwaysOn = 0;
     cfg->gsevoCrosshairAlwaysOff = 0;
+    cfg->bbwHideChallenge = 0;
     strcpy(cfg->p1CrossHairPath, "");
     strcpy(cfg->p2CrossHairPath, "");
     cfg->customCrossHairWidth = 64;
@@ -522,6 +523,7 @@ void applyIniConfig(EmulatorConfig *config, const IniConfig *ini)
     config->id5ChineseLanguage = getInt(ini, "GameSpecific", "ID5_CHINESE_LANGUAGE", config->id5ChineseLanguage);
     config->idSteeringPercentageReduction =
         getFloat(ini, "GameSpecific", "ID_STEERING_REDUCTION_PERCENTAGE", config->idSteeringPercentageReduction);
+    config->bbwHideChallenge = getInt(ini, "GameSpecific", "BBW_HIDE_CHALLENGE", config->bbwHideChallenge);
 
     // [CrossHairs]
     config->enableCrosshairs = getInt(ini, "CrossHairs", "ENABLE_CROSSHAIRS", config->enableCrosshairs);

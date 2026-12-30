@@ -710,6 +710,37 @@ static void g3DrawInView(uintptr_t address, int32_t copy)
 // readers of the mode's height (viewport, aspect) keep it.
 static const uint16_t bbwMarkHeight = 480;
 
+// [GameSpecific] BBW_HIDE_CHALLENGE: no flashing "PRESS START TO CHALLENGE"
+// (or its "INSERT COIN") over a single player's game. Its process
+// (ChallengeProc) draws it while it waits for the other gun's start; the
+// game's own flag 0x9083e70 makes it remove both prompts instead. The "je"
+// that skips this when the flag is clear is taken out: the other player can
+// still join with their start button.
+static void bbwHideChallenge(void)
+{
+    static const uint8_t code[] = {0x85, 0xf6, 0x74, 0x1e}; // "test %esi,%esi; je 0x8161b4d"
+    uint8_t *p = (uint8_t *)0x08161b2b;
+    uintptr_t page = (uintptr_t)p & ~(uintptr_t)0xfff;
+
+    if (memcmp(p, code, sizeof(code)) != 0)
+    {
+        log_warn("Big Buck World: no challenge prompt code at %p", (void *)p);
+        return;
+    }
+#ifdef _WIN32
+    DWORD old;
+    if (!VirtualProtect((void *)page, 0x1000, PAGE_EXECUTE_READWRITE, &old))
+        return;
+    memset(p + 2, 0x90, 2);
+    VirtualProtect((void *)page, 0x1000, old, &old);
+#else
+    if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+        return;
+    memset(p + 2, 0x90, 2);
+    mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
+#endif
+}
+
 static void bbwInstall(const RtGame *game)
 {
     static const uintptr_t reads[] = {0x081acb8b, 0x081ace2b, 0x081ad049, 0x081ad2b9, 0x081ade3c,
@@ -718,6 +749,8 @@ static void bbwInstall(const RtGame *game)
 
     (void)game;
     g3DrawInView(0x08082130, -0xd8);
+    if (getConfig()->bbwHideChallenge)
+        bbwHideChallenge();
     for (size_t i = 0; i < sizeof(reads) / sizeof(reads[0]); i++)
     {
         uint8_t *p = (uint8_t *)reads[i];

@@ -140,6 +140,8 @@ int createDefaultIni(const char *filePath)
     fprintf(file, "ID5_CHINESE_LANGUAGE = %s\n\n", defaults.id5ChineseLanguage ? "true" : "false");
     fprintf(file, "# Set the percentage of the steering wheel travel reduction\n");
     fprintf(file, "ID_STEERING_REDUCTION_PERCENTAGE = %.1f\n\n", defaults.idSteeringPercentageReduction);
+    fprintf(file, "# Set to true to hide the flashing PRESS START TO CHALLENGE of Big Buck World's single player games\n");
+    fprintf(file, "BBW_HIDE_CHALLENGE = %s\n\n", defaults.bbwHideChallenge ? "true" : "false");
 
     fprintf(file, "[CrossHairs]\n");
     fprintf(file, "# Set to true to enable Crosshairs even when using GunLights\n");
