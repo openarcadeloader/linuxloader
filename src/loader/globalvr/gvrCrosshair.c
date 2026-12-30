@@ -42,28 +42,31 @@
 
 static void (*realSwapBuffers)(void);
 
+// GLAD_API_PTR: the Windows driver's entry points are stdcall (they pop their
+// arguments): called as cdecl, the stack drifts until a vertex lands on a
+// return address.
 static struct
 {
-    void (*PushAttrib)(GLbitfield);
-    void (*PopAttrib)(void);
-    void (*GetIntegerv)(GLenum, GLint *);
-    void (*Enable)(GLenum);
-    void (*Disable)(GLenum);
-    void (*BlendFunc)(GLenum, GLenum);
-    void (*ColorMask)(GLboolean, GLboolean, GLboolean, GLboolean);
-    void (*Viewport)(GLint, GLint, GLsizei, GLsizei);
-    void (*MatrixMode)(GLenum);
-    void (*PushMatrix)(void);
-    void (*PopMatrix)(void);
-    void (*LoadIdentity)(void);
-    void (*Ortho)(GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble);
-    void (*LineWidth)(GLfloat);
-    void (*Color4f)(GLfloat, GLfloat, GLfloat, GLfloat);
-    void (*Begin)(GLenum);
-    void (*End)(void);
-    void (*Vertex2f)(GLfloat, GLfloat);
-    void (*ActiveTexture)(GLenum); // optional
-    void (*UseProgram)(GLuint);    // optional
+    void (GLAD_API_PTR *PushAttrib)(GLbitfield);
+    void (GLAD_API_PTR *PopAttrib)(void);
+    void (GLAD_API_PTR *GetIntegerv)(GLenum, GLint *);
+    void (GLAD_API_PTR *Enable)(GLenum);
+    void (GLAD_API_PTR *Disable)(GLenum);
+    void (GLAD_API_PTR *BlendFunc)(GLenum, GLenum);
+    void (GLAD_API_PTR *ColorMask)(GLboolean, GLboolean, GLboolean, GLboolean);
+    void (GLAD_API_PTR *Viewport)(GLint, GLint, GLsizei, GLsizei);
+    void (GLAD_API_PTR *MatrixMode)(GLenum);
+    void (GLAD_API_PTR *PushMatrix)(void);
+    void (GLAD_API_PTR *PopMatrix)(void);
+    void (GLAD_API_PTR *LoadIdentity)(void);
+    void (GLAD_API_PTR *Ortho)(GLdouble, GLdouble, GLdouble, GLdouble, GLdouble, GLdouble);
+    void (GLAD_API_PTR *LineWidth)(GLfloat);
+    void (GLAD_API_PTR *Color4f)(GLfloat, GLfloat, GLfloat, GLfloat);
+    void (GLAD_API_PTR *Begin)(GLenum);
+    void (GLAD_API_PTR *End)(void);
+    void (GLAD_API_PTR *Vertex2f)(GLfloat, GLfloat);
+    void (GLAD_API_PTR *ActiveTexture)(GLenum); // optional
+    void (GLAD_API_PTR *UseProgram)(GLuint);    // optional
 } gl;
 
 // 1 once the entry points are there, -1 if they cannot be.
@@ -99,8 +102,8 @@ static int loadGl(void)
         }
     if (getProcAddress)
     {
-        gl.ActiveTexture = (void (*)(GLenum))getProcAddress("glActiveTexture");
-        gl.UseProgram = (void (*)(GLuint))getProcAddress("glUseProgram");
+        gl.ActiveTexture = (void (GLAD_API_PTR *)(GLenum))getProcAddress("glActiveTexture");
+        gl.UseProgram = (void (GLAD_API_PTR *)(GLuint))getProcAddress("glUseProgram");
     }
     return loaded;
 }
@@ -242,7 +245,8 @@ static void drawBorder(void)
         glad_glEnable(GL_SCISSOR_TEST);
 }
 
-static void gameSwapBuffers(void)
+// (the game keeps its stack 4-byte aligned)
+__attribute__((force_align_arg_pointer)) static void gameSwapBuffers(void)
 {
     if (getConfig()->enableCrosshairs)
         drawCrosshairs();
