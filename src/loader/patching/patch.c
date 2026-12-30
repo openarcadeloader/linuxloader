@@ -2758,7 +2758,7 @@ int initPatch()
             // patchMemoryFromString(0x080e3f79, "01");
             patchMemoryFromString(0x080e3e2e, "EB");
             // Fixes
-            amDipswContextAddr = (void *)0x082c2f94;
+            amDipswContextAddr = (void *)0x0acad988; // Address of amDipswContext
             detourFunction(0x082c2f94, amDipswInit);
             detourFunction(0x082c3018, amDipswExit);
             detourFunction(0x082c308d, amDipswGetData);
