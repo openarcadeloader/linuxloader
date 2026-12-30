@@ -353,7 +353,9 @@ static uint32_t helm(void)
     unsigned int player = io->state.inputSwitch[PLAYER_1];
     double turn = desktopGamepadAxis(SDL_GAMEPAD_AXIS_LEFTX) / 32768.0;
 
-    if (inputFromBoard() && io->analogueMax > 0)
+    // (only when a control moves the channel: at rest an unmapped one reads 0,
+    // the helm all the way left)
+    if (inputFromBoard() && io->analogueMax > 0 && inputAxisMapped("ANALOGUE_1"))
         turn += io->state.analogueChannel[ANALOGUE_1] * 2.0 / io->analogueMax - 1;
     if (turn > -HELM_DEADZONE && turn < HELM_DEADZONE)
         turn = 0;
