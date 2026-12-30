@@ -1563,26 +1563,29 @@ static void pandaSample(IgsStm32 *s)
 // buttons are input bits 8 + 24 n on, bit 0 the test switch. Found by
 // pressing them against the board's bookkeeping: 0-14 the bets (0-5 the
 // heroes, 6-11 the weapons, as the board numbers its symbols; 12-14 three
-// more slots), 15 the bet unit (10 / 100), 16 repeat (the last round's
-// bets), 17 cancel, 18 key out, 21 key in (100 credits); 19, 20, 22 and 23
+// more slots), 15 the bet unit (10 / 100; the menus' exit), 16 hide bets (the
+// menus' cursor down), 17 repeat / cancel (the last round's bets when there
+// are none, else none), 18 key out, 21 key in (100 credits), as its key test
+// names them; bet 7 the menus' enter; 19, 20, 22 and 23
 // not players' (22, 23 and 20 are held sensors: 22 puts the seat in error,
 // its keys ignored until a key out), left unpressed.
 enum
 {
     SM_BET = 0, // 0..14
     SM_UNIT = 15,
-    SM_REPEAT = 16,
-    SM_CANCEL = 17,
+    SM_HIDE = 16,
+    SM_REPEAT_CANCEL = 17,
     SM_KEY_OUT = 18,
     SM_KEY_IN = 21,
 };
 
 // The keyboard plays 1P: Q W E R T Y the heroes, A S D F G H the weapons, Z X
-// C the other three bets, Tab the bet unit, space repeat, Backspace cancel, 5
+// C the other three bets, Tab the bet unit, space hide bets, Backspace repeat / cancel, 5
 // key in, 6 key out; F2 the test switch. Pads 1 to 4 play 1P to 4P: the d-pad up, right, down,
 // left the first four heroes, Y B A X the next two heroes and the first two
 // weapons, LB RB LT RT the four other weapons, Back key in, Start the bet
-// unit, L3 cancel, R3 repeat.
+// unit, L3 repeat / cancel, R3 or the right stick down hide bets (TCP input:
+// R3 is the test switch only).
 static void sangoSample(IgsStm32 *s)
 {
     // (the keys in the buttons' order, to key out; then key in)
@@ -1595,10 +1598,10 @@ static void sangoSample(IgsStm32 *s)
         {SDL_GAMEPAD_BUTTON_SOUTH, SM_BET + 6},      {SDL_GAMEPAD_BUTTON_WEST, SM_BET + 7},
         {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SM_BET + 8}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SM_BET + 9},
         {SDL_GAMEPAD_BUTTON_BACK, SM_KEY_IN},        {SDL_GAMEPAD_BUTTON_START, SM_UNIT},
-        {SDL_GAMEPAD_BUTTON_LEFT_STICK, SM_CANCEL},  {SDL_GAMEPAD_BUTTON_RIGHT_STICK, SM_REPEAT},
+        {SDL_GAMEPAD_BUTTON_LEFT_STICK, SM_REPEAT_CANCEL},  {SDL_GAMEPAD_BUTTON_RIGHT_STICK, SM_HIDE},
     };
     static int keysSet;
-    int jvs = getConfig()->inputMode == 2;
+    int jvs = inputFromBoard();
     JVSIO *io = jvs ? getJVSIO() : desktopKeyboardState();
 
     if (!keysSet)
@@ -1609,7 +1612,8 @@ static void sangoSample(IgsStm32 *s)
     memset(s->inputs, 0, sizeof(s->inputs));
     if (io->state.inputSwitch[SYSTEM] & BUTTON_TEST)
         s->inputs[0] |= 1;
-    if (jvs)
+    // (TCP input: the launcher's pads and keyboard, read as the pads below)
+    if (jvs && !tcpInputEnabled())
         return;
     unsigned extra = desktopKeyboardExtra();
     for (int k = 0; k < (int)(sizeof(keys) / sizeof(keys[0])); k++)
@@ -1618,8 +1622,10 @@ static void sangoSample(IgsStm32 *s)
     for (int p = 0; p < 4; p++)
     {
         for (int i = 0; i < (int)(sizeof(pad) / sizeof(pad[0])); i++)
-            if (desktopPlayerGamepadButton(p, pad[i][0]))
+            if (!(jvs && pad[i][0] == SDL_GAMEPAD_BUTTON_RIGHT_STICK) && desktopPlayerGamepadButton(p, pad[i][0]))
                 opPress(s, p, pad[i][1]);
+        if (desktopPlayerGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHTY) > 16000)
+            opPress(s, p, SM_HIDE);
         if (desktopPlayerGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000)
             opPress(s, p, SM_BET + 10);
         if (desktopPlayerGamepadAxis(p, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000)
