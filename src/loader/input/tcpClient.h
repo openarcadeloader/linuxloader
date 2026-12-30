@@ -18,6 +18,10 @@ typedef void (*TcpTouchHook)(int count, float x, float y);
 // frame and touch. 0 when started (or TCP input is off).
 int tcpClientStart(TcpFrameHook frame, TcpTouchHook touch);
 
+// Asks the launcher to start the game again once it has ended, with these
+// arguments more (split on spaces, "" for none). Nothing without TCP input.
+void tcpClientRelaunch(const char *args);
+
 // TCP_MAP's X keys held now: `<input>=Key_<keysym>` (player 1's), or
 // `Key_<p1>/Key_<p2>/...` one per player; their keysym names (XStringToKeysym's),
 // count returned, at most max.

@@ -25,6 +25,8 @@
 #include "../graphics/customCursor.h"
 #include "../graphics/phFboFeedback.h"
 #include "../graphics/glutBridge.h"
+#include "../input/tcpClient.h"
+#include "patchResolution.h"
 #include "flowControl.h"
 #include "patchNetwork.h"
 #include "../log/log.h"
@@ -433,6 +435,15 @@ int patchSO(uintptr_t base, const char *soPath)
 }
 #endif
 
+// Ghost Squad Evolution's exit_application, its TEST button and its test menu's
+// EXIT: the game ends, the cabinet's segaboot starts it again, with -t (its test
+// menu) or without. The launcher does it here.
+static void gsevoExit(int status)
+{
+    tcpClientRelaunch(isTestMode() ? "" : "-t");
+    exit(status);
+}
+
 int initPatch()
 {
     EmulatorConfig *config = getConfig();
@@ -683,6 +694,8 @@ int initPatch()
             detourFunction(0x080e7f94, stubRetZero);
             // Neutral gun calibration by default
             detourFunction(0x08069bce, gsevoGetGunAdjust);
+            // The test menu: the exit() at the end of exit_application
+            replaceCallAtAddress(0x080eec8b, gsevoExit);
 
             cacheModedShaderFiles();
             if (GPUVendor != NVIDIA_GPU)

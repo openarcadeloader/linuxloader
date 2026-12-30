@@ -3,7 +3,8 @@
 // The launcher's protocol (little endian), both ways on one TCP connection:
 // [u8 kind][u8 0][u16 payload length][payload]. Kinds: 1 hello (u16 version,
 // name), 2 input (4 players x u32 buttons + 6 x i16 axes), 3 output (u8
-// player, u16 id, i32 value), 5 touch (u16 x, u16 y per finger, 0..65535),
+// player, u16 id, i32 value), 4 relaunch (the game started again once it has
+// ended: the arguments added), 5 touch (u16 x, u16 y per finger, 0..65535),
 // 6 named output (i32 value, name). The launcher sends the input on each
 // change and at least every 100 ms.
 
@@ -41,6 +42,7 @@ typedef int Sock;
 #define KIND_HELLO 1
 #define KIND_INPUT 2
 #define KIND_OUTPUT 3
+#define KIND_RELAUNCH 4
 #define KIND_TOUCH 5
 #define KIND_NAMED 6
 #define PROTOCOL_VERSION 1
@@ -328,6 +330,13 @@ int tcpClientStart(TcpFrameHook frame, TcpTouchHook touch)
     }
     pthread_detach(thread);
     return 0;
+}
+
+void tcpClientRelaunch(const char *args)
+{
+    // the game ends right after: the launcher's time to read it
+    if (sendMessage(KIND_RELAUNCH, args, (int)strlen(args)))
+        sleepMs(100);
 }
 
 // --- The frame for the readers of their own ---
