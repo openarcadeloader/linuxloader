@@ -29,6 +29,7 @@ static const GameData gameData[] = {
     {ALIENS_ARMAGEDDON_RT, "Aliens Armageddon", "aliens-armageddon", "Raw Thrills", "RT-AA", "2014", "1360x768", WORKING, NO_JVS_IO, SHOOTING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {ANGRY_BIRDS_RT, "Angry Birds Arcade", "angry-birds", "Raw Thrills", "RT-AB", "2016", "768x1360", WORKING, NO_JVS_IO, SHOOTING, 768, 1360, -1, 0, 0, 0, 0, 0, 0, RED},
     {MOTOGP_RT, "MotoGP", "motogp", "Raw Thrills", "RT-MGP", "2016", "1360x768", NOT_WORKING, NO_JVS_IO, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
+    {MOTOGP_116_RT, "MotoGP v1.16", "motogp", "Raw Thrills", "RT-MGP", "2016", "1360x768", NOT_WORKING, NO_JVS_IO, DRIVING, 1360, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {DOODLE_JUMP_RT, "Doodle Jump", "doodle-jump", "ICE", "ICE-DJ", "2012", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {ICE_AGE_ICEBREAKER_RT, "Ice Age: Icebreaker", "ice-age-icebreaker", "ICE", "ICE-IA", "2013", "1366x768", WORKING, NO_JVS_IO, DIGITAL, 1366, 768, -1, 0, 0, 0, 0, 0, 0, RED},
     {REAL_STEEL_RT, "Real Steel", "real-steel", "Raw Thrills", "RT-RS", "2012", "768x1024", WORKING, NO_JVS_IO, DIGITAL, 768, 1024, -1, 0, 0, 0, 0, 0, 0, RED},

@@ -208,6 +208,39 @@ static long vaddrToOffset(const unsigned char *elf, size_t size, Elf32_Addr vadd
     return -1;
 }
 
+// The i386 C runtime startup: xor %ebp,%ebp; pop %esi; mov %esp,%ecx;
+// and $-16,%esp. Refuses a mismatched executable.
+static int startAt(unsigned char *elf, size_t size, uint32_t start)
+{
+    static const unsigned char startup[] = {0x31, 0xed, 0x5e, 0x89, 0xe1, 0x83, 0xe4, 0xf0};
+    long off = vaddrToOffset(elf, size, start);
+
+    if (off < 0 || off + sizeof(startup) > size || memcmp(elf + off, startup, sizeof(startup)))
+        return -1;
+    ((Elf32_Ehdr *)elf)->e_entry = start;
+    return 0;
+}
+
+// A HASP Envelope that left the code in the clear (MotoGP v1.16): started at
+// the game's own _start, the envelope never runs, and the functions it took
+// the first bytes of (a call to itself instead) get them back.
+static int unwrapHasp(unsigned char *elf, size_t size, const RtGame *game)
+{
+    if (!game->envelopeStart)
+        return 0;
+    if (size < sizeof(Elf32_Ehdr))
+        return -1;
+    for (size_t i = 0; i < game->envelopeCellCount; i++)
+    {
+        const RtEnvelopeCell *cell = &game->envelopeCells[i];
+        long off = vaddrToOffset(elf, size, cell->address);
+        if (off < 0 || off + sizeof(cell->bytes) > size || elf[off] != 0xe8)
+            return -1;
+        memcpy(elf + off, cell->bytes, sizeof(cell->bytes));
+    }
+    return startAt(elf, size, game->envelopeStart);
+}
+
 // The Rockey envelope encrypts the code with one XOR mask, then starts a
 // watchdog child polling /dev/rockey. Start directly at the restored _start
 // instead; neither the driver nor a captured dongle reply is needed.
@@ -228,13 +261,9 @@ static int unwrapRockey(unsigned char *elf, size_t size, const RtGame *game)
         word ^= game->rockeyTextXor;
         memcpy(elf + off + i, &word, sizeof(word));
     }
-    // The restored i386 C runtime startup: xor %ebp,%ebp; pop %esi;
-    // mov %esp,%ecx; and $-16,%esp. Refuse a mismatched executable.
-    static const unsigned char startup[] = {0x31, 0xed, 0x5e, 0x89, 0xe1, 0x83, 0xe4, 0xf0};
-    if (game->rockeyTextSize < sizeof(startup) || memcmp(elf + off, startup, sizeof(startup)))
+    if (game->rockeyTextSize < 8 || startAt(elf, size, game->rockeyTextStart) != 0)
         return -1;
     Elf32_Ehdr *eh = (Elf32_Ehdr *)elf;
-    eh->e_entry = game->rockeyTextStart;
     // Rockey stores a marker in the reserved ELF identification bytes;
     // current ld.so rejects that nonzero padding.
     memset(eh->e_ident + EI_PAD, 0, EI_NIDENT - EI_PAD);
@@ -585,7 +614,7 @@ void rtPrepareCommand(char *command, size_t size, uint32_t fileCrc32, const char
     {
         int patched;
         if (mkdirs(dir) != 0 || readFile(elfPath, &data, &len) != 0 ||
-            unwrapRockey(data, len, game) != 0 ||
+            unwrapRockey(data, len, game) != 0 || unwrapHasp(data, len, game) != 0 ||
             (patched = patchUndefinedSymbols(data, len)) < 0 || writeFile(copy, data, len) != 0)
         {
             log_error("Raw Thrills: cannot prepare a patched copy of %s in %s", elfPath, dir);
@@ -646,7 +675,7 @@ int rtPrepareElfCopy(const char *elfPath, char *out, size_t outSize, uint32_t fi
     {
         int patched;
         if (mkdirs(dir) != 0 || readFile(elfPath, &data, &len) != 0 ||
-            unwrapRockey(data, len, game) != 0 ||
+            unwrapRockey(data, len, game) != 0 || unwrapHasp(data, len, game) != 0 ||
             (patched = patchUndefinedSymbols(data, len)) < 0 || writeFile(copy, data, len) != 0)
         {
             log_error("Raw Thrills: cannot prepare a patched copy of %s in %s", elfPath, dir);

@@ -423,10 +423,14 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
     // functions of their own), whatever its file's version: libogg and
     // libtheora, The Act's FFmpeg 2006 and sqlite, PhysX 2.8.1 (installed on
     // the Raw Thrills cabinets' system, not in the dumps; Big Buck HD Wild has
-    // its own libPhysXLoader).
+    // its own libPhysXLoader), and that system's OpenSSL 1.0, libcsv and
+    // libcaca (MotoGP v1.16's discs).
     static const char *const depsLastNames[] = {"libogg.so.0",       "libtheora.so.0",  "libavformat.so.50",
                                                 "libavcodec.so.51", "libavutil.so.49", "libsqlite3.so.0",
-                                                "libPhysXLoader.so.1", "libPhysXCore.so", "libNxCooking.so"};
+                                                "libPhysXLoader.so.1", "libPhysXCore.so", "libNxCooking.so",
+                                                "libssl.so.1.0.0", "libcrypto.so.1.0.0", "libcsv.so",
+                                                "libcaca.so.0",    "libslang.so.2",   "libncursesw.so.5",
+                                                "libtinfo.so.5"};
     const bool depsLast = std::find(std::begin(depsLastNames), std::end(depsLastNames), targetName) != std::end(depsLastNames);
 
     for (const auto &searchPath : m_LibrarySearchPaths)

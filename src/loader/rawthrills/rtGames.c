@@ -17,6 +17,7 @@
 #include "walkingdead/twdImports.h"
 #include "jurassicpark/jpImports.h"
 #include "angrybirds/abImports.h"
+#include "motogp/mgpImports.h"
 #include "spaceinvadersfrenzy/sifImports.h"
 #include "spaceinvadersfrenzy/sifSymbols.h"
 #include "worldslargestpacman/wlpImports.h"
@@ -1579,9 +1580,58 @@ static const RtSymbol mgpSymbols[] = {
     {"io_get_input_digital", 0x083d51e4},
     {"io_get_input_analog", 0x083d562f},
     {"io_rio_loop", 0x083d9c17},
+    // The wheel's force feedback command, rtMgpFfb.c.
+    {"WheelForceCommand", 0x08411f20},
     // The engine's input map, hooked to add the desktop numpad.
     {"GameInputMaps", 0x08092950},
     {"InputAddMap", 0x080b93c0},
+    {NULL, 0},
+};
+
+// MotoGP v01.16 (built Apr 25 2016), the service discs' own untouched file:
+// v01.12's code, each function found again by its instructions with the
+// addresses masked (one match each), its HASP HL library linked in where the
+// v1.12 dump has a shim over libhasp_linux.so.
+static const RtSymbol mgp116Symbols[] = {
+    {"hasp_login", 0x08589920},
+    {"hasp_logout", 0x085899c0},
+    {"hasp_encrypt", 0x08589aac},
+    {"hasp_decrypt", 0x08589b98},
+    // The session info's release, a call the usual v1.12 dump had cleared.
+    {"hasp_free", 0x0858a1dc},
+    {"hasp_get_sessioninfo", 0x0858a4a0},
+    {"hasp_read", 0x0858a718},
+    {"hasp_write", 0x0858a7e4},
+    {"DongleEncrypt", 0x083e51b0},
+    {"DongleDecrypt", 0x083e5330},
+    {"TracerGuard", 0x0848a6da},
+    {"DiagCheckAllFiles", 0x081abb20},
+    {"AdjGetInt", 0x081a1a50},
+    {"ParseCommandLineArgs", 0x08090e00},
+    {"SDL_SetVideoMode", 0x08406060},
+    {"SDL_Init", 0x083f8a20},
+    {"SDL_WasInit", 0x083f8b10},
+    {"SDL_Quit", 0x083f8b30},
+    {"SDL_GetError", 0x083f8ed0},
+    {"SDL_PollEvent", 0x083fdd20},
+    {"SDL_EnableKeyRepeat", 0x083fe4f0},
+    {"SDL_ShowCursor", 0x08401cd0},
+    {"SDL_FreeSurface", 0x08403af0},
+    {"SDL_GetVideoSurface", 0x08404310},
+    {"SDL_GetVideoInfo", 0x08404330},
+    {"SDL_GL_SetAttribute", 0x08404ff0},
+    {"SDL_GL_SwapBuffers", 0x084051e0},
+    {"SDL_WM_SetCaption", 0x08405770},
+    {"SDL_GetWMInfo", 0x08407320},
+    {"io_new_data_present", 0x083d6ef1},
+    {"io_input_analog_update", 0x083d6f70},
+    {"io_set_input_raw_range", 0x083d7196},
+    {"io_get_input_digital", 0x083d73c4},
+    {"io_get_input_analog", 0x083d780f},
+    {"io_rio_loop", 0x083dbdf7},
+    {"WheelForceCommand", 0x08414100},
+    {"GameInputMaps", 0x08092de0},
+    {"InputAddMap", 0x080b9800},
     {NULL, 0},
 };
 
@@ -2878,6 +2928,61 @@ static const RtGame rtGames[] = {
         .resolution = 0x093c9280,
         .aspect = 0x093c9290,
         .fullscreenFlag = 0x093c929c,
+        // "push %ebp; push %edi; push %esi; push %ebx; sub $0x7c,%esp"
+        .videoModeSymbol = "SDL_SetVideoMode",
+        .videoModePrologue = 7,
+        // "push %edi; push %esi; push %ebx; mov $0x1,%ebx"
+        .parseArgsPrologue = 8,
+        // "sub $0x2c,%esp; movl $0x173,0x4(%esp)"
+        .gameInputMapsPrologue = 11,
+        .extraMaps = mgpExtraMaps,
+        // "push %ebp; mov %esp,%ebp; sub $0x38,%esp"
+        .ioLoopSymbol = "io_rio_loop",
+        .ioLoopPrologue = 6,
+        .ioInputs = mgpIoInputs,
+        // The bike's calibration (pmuser) is reapplied over the range, the lean
+        // with its own centre: the range is set every frame.
+        .ioRawRange = 2,
+        .ioDesktop = 1,
+        .install = rtMgpInstall,
+        // Outside evdev mode (Windows): the first SDL gamepad's left stick
+        // leans, its right and left triggers are the throttle and brake (or
+        // a wheel's steering and pedals); the arrows override while held.
+        .ioGamepad = 1,
+    },
+    {
+        .crc32 = MOTOGP_116_RT,
+        // libcsv by absolute path: a patched copy.
+        .fileCrc32 = 0x9f85bcb1,
+        .envelopeStart = 0x0805903d,
+        .envelopeCells = mgp116EnvelopeCells,
+        .envelopeCellCount = sizeof(mgp116EnvelopeCells) / sizeof(mgp116EnvelopeCells[0]),
+        .envelopeSelfSlot = -1,
+        .gameImports = mgp116GameImports,
+        .gameImportCount = sizeof(mgp116GameImports) / sizeof(mgp116GameImports[0]),
+        .symbols = mgp116Symbols,
+        .haspFeature = 0xffff0000,
+        .haspMemoryFileId = 0xfff2,
+        .haspAnswers = "hasp",
+        // The attract mode (0x805b3b3) reads 0x39 (0x83e5420) and says
+        // "factory setup has not been completed" while it is 0.
+        .haspFactorySetupOffset = 0x39,
+        // Its network threads at 64 MB of stack each fill its address space
+        // as Aliens Armageddon's: pthread_create fails, unchecked, and the
+        // join of the thread never made crashes.
+        .threadStackSize = 8 << 20,
+        .rootPath = "/pm",
+        .stubs = bbhdStubs,
+        // SDL 1.2 is linked in, and its X11 driver has no Windows answer.
+        // "push %esi; push %ebx; sub $0x14,%esp" (SDL_Init), "mov 0x4(%esp),
+        // %edx; mov $0xffff,%eax", "sub $0x1c,%esp; movl $0xffff,(%esp)"
+        // (SDL_Quit), "sub $0x1c,%esp; movl $0x400,0x4(%esp)" (SDL_GetError),
+        // "push %ebx; sub $0x18,%esp; mov 0x20(%esp),%ebx" (SDL_FreeSurface).
+        .staticSdl = 1,
+        .staticSdlPrologues = {5, 9, 10, 11, 8},
+        .resolution = 0x093d32a0,
+        .aspect = 0x093d32b0,
+        .fullscreenFlag = 0x093d32bc,
         // "push %ebp; push %edi; push %esi; push %ebx; sub $0x7c,%esp"
         .videoModeSymbol = "SDL_SetVideoMode",
         .videoModePrologue = 7,

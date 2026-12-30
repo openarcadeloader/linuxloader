@@ -26,6 +26,14 @@ typedef struct
     const char *version;
 } RtGameImport;
 
+// A function whose first bytes a HASP Envelope replaced by a call to itself
+// (five bytes), and the ones it had.
+typedef struct
+{
+    uint32_t address;
+    unsigned char bytes[5];
+} RtEnvelopeCell;
+
 // An entry of the engine's input map: source id -> game input id.
 typedef struct
 {
@@ -158,6 +166,13 @@ typedef struct RtGame
     // Rockey boot envelope: XOR-encrypted code beginning at the real entry.
     // Decrypted in the launcher's cached copy; the original remains intact.
     uint32_t rockeyTextStart, rockeyTextSize, rockeyTextXor;
+
+    // HASP Envelope around code left in the clear: the game's own _start, and
+    // the functions it took the first bytes of. Restored in the cached copy
+    // too (0: none).
+    uint32_t envelopeStart;
+    const RtEnvelopeCell *envelopeCells;
+    size_t envelopeCellCount;
 
     // Import tables to rebuild (see rtDump.c).
     uint32_t envelopeGot;

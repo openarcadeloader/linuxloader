@@ -384,7 +384,8 @@ Nerf uses a 1920x1080 canvas for its aim and shots.
 
 ## MotoGP
 
-`run-mgp.bat` starts MotoGP. Keep the whole dump, including its `lib\` and
+`run-mgp.bat` starts MotoGP, v1.12 or v1.16 (the service discs' own files,
+without a `lib\` folder). Keep the whole dump, including its `lib\` and
 `hasp\` folders. The first gamepad's left stick leans the bike, the right
 trigger is the throttle and the left trigger the brake; a wheel set up with
 `setup-wheel.bat` steers and brakes the same way. On the keyboard, Left/Right

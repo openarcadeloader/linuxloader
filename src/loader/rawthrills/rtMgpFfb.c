@@ -1,7 +1,7 @@
 // MotoGP (Raw Thrills, g6): the cabinet's wheel force feedback, driven on the
 // parallel port.
 //
-// The game sends its commands to the wheel's LPT by a function (0x8411f20)
+// The game sends its commands to the wheel's LPT by a function (0x8411f20 in v1.12)
 // that takes the state's pointer and a command. The command's bytes are laid
 // out in the state's +0x134 entry (its +0x10 count, its +0x14 data, its
 // +0x8 stride, two's complement). Each frame (four times) the game sends the
@@ -15,9 +15,8 @@
 // a race the force is zeroed (its conditions are, as Cruis'n Blast's are at
 // its race's start).
 //
-// The address and its layout are those of the usual dump's "game0" (0x8411f20),
-// which "game" shares: if they move, the install fails on the game's
-// prologue (0x8b 0x44 0x24 0x5c).
+// Its address is each version's own (WheelForceCommand, rtGames.c): the
+// install fails when the game's prologue is not there (0x8b 0x44 0x24 0x5c).
 
 #include <stdint.h>
 
@@ -25,7 +24,7 @@
 #include "../input/evdevFfb.h"
 #include "../log/log.h"
 
-#define MGP_FFB_PROLOGUE 0x08411f20
+#define MGP_FFB_COMMAND "WheelForceCommand"
 // The command's start of the data (byte 0 of its count).
 #define MGP_FFB_CMD_START 0x0138
 
@@ -59,13 +58,13 @@ static int mgpFfbHook(int state, int cmd)
 
 void rtMgpFfbInstall(void)
 {
-    uint8_t *target = (uint8_t *)(uintptr_t)MGP_FFB_PROLOGUE;
+    uint8_t *target = rtSymbol(MGP_FFB_COMMAND);
 
-    if (target[0] != 0x8b || target[1] != 0x44 || target[2] != 0x24 || target[3] != 0x5c)
+    if (!target || target[0] != 0x8b || target[1] != 0x44 || target[2] != 0x24 || target[3] != 0x5c)
     {
         log_warn("Raw Thrills: MotoGP's force feedback at a different place, not installed");
         return;
     }
     evdevFfbOpen("Raw Thrills");
-    rtDetourAddress(MGP_FFB_PROLOGUE, (void *)mgpFfbHook);
+    rtDetour(MGP_FFB_COMMAND, (void *)mgpFfbHook);
 }

@@ -4,8 +4,33 @@
 #include "../log/log.h"
 #include <cstdio>
 #include <cstring>
+#include <unordered_map>
 
 #define MAP(name, func) SymbolResolver::GetInstance().RegisterVTable(name, reinterpret_cast<void *>(func))
+
+// _Prime_rehash_policy::_M_need_rehash(buckets, elements, inserted), a
+// std::pair<bool, size_t> returned where the hidden first argument says,
+// which the callee pops (the i386 System V convention, not MinGW's).
+extern "C" __attribute__((used)) void primeNeedRehash(unsigned int *ret, const std::__detail::_Prime_rehash_policy *self,
+                                                      unsigned int buckets, unsigned int elements, unsigned int inserted)
+{
+    std::pair<bool, std::size_t> need = self->_M_need_rehash(buckets, elements, inserted);
+    ret[0] = need.first;
+    ret[1] = need.second;
+}
+extern "C" void primeNeedRehashThunk();
+__asm__(".text\n"
+        ".globl _primeNeedRehashThunk\n"
+        "_primeNeedRehashThunk:\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 20(%esp)\n"
+        "    pushl 20(%esp)\n"
+        "    call _primeNeedRehash\n"
+        "    addl $20, %esp\n"
+        "    movl 4(%esp), %eax\n"
+        "    ret $4\n");
 
 namespace CppBridge
 {
@@ -199,6 +224,7 @@ namespace CppBridge
     static void ctypeWidenInit(const void *self);
     static const char *badCastWhat(const void *self);
     static const char *badTypeidWhat(const void *self);
+    static unsigned int primeNextBucket(const std::__detail::_Prime_rehash_policy *self, unsigned int n);
     static void *wostreamInsert(void *os, const unsigned int *s, int n);
 
     void initLibstdcxxBridges()
@@ -232,6 +258,9 @@ namespace CppBridge
         MAP("_ZNKSt5ctypeIcE13_M_widen_initEv", ctypeWidenInit);
         MAP("_ZNKSt8bad_cast4whatEv", badCastWhat);
         MAP("_ZNKSt10bad_typeid4whatEv", badTypeidWhat);
+        // MotoGP v1.16 (GCC 4.8's std::unordered_map, GLIBCXX_3.4.18).
+        MAP("_ZNKSt8__detail20_Prime_rehash_policy11_M_next_bktEj", primeNextBucket);
+        MAP("_ZNKSt8__detail20_Prime_rehash_policy14_M_need_rehashEjjj", primeNeedRehashThunk);
     }
 
     // std::ctype<char>::_M_widen_init() (GLIBCXX_3.4.11), which the games'
@@ -249,6 +278,14 @@ namespace CppBridge
         DoWiden doWiden = (DoWiden)(*(void ***)self)[7];
         doWiden(self, table, table + 256, (char *)ctype + 0x1d);
         ctype[0x1c] = memcmp(table, ctype + 0x1d, 256) ? 2 : 1;
+    }
+
+    // std::unordered_map's bucket counts: the compiler's own policy, whose
+    // object is the games' ({float max load factor, size_t next resize}).
+    static_assert(sizeof(std::__detail::_Prime_rehash_policy) == 8, "GCC 4.8's _Prime_rehash_policy");
+    static unsigned int primeNextBucket(const std::__detail::_Prime_rehash_policy *self, unsigned int n)
+    {
+        return self->_M_next_bkt(n);
     }
 
     static const char *badCastWhat(const void *self)

@@ -37,7 +37,8 @@
 #define ANGRY_BIRDS_RT 0x5cf3dd99
 // Raw Thrills, g6 engine; the CRC of the patched copy, for both the rebuilt
 // game and the untouched game0.
-#define MOTOGP_RT 0x470a9e32
+#define MOTOGP_RT 0x470a9e32                                    // v01.12
+#define MOTOGP_116_RT 0x0e5786bc                                // v01.16, patched copy (0xb67aa945 untouched)
 // Ghostbusters Arcade, g6 engine: patched copy (undefined symbol values
 // cleared and libcsv path shortened).
 // The untouched executable's partial CRC is 0x344ca1b3.
