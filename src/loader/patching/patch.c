@@ -25,8 +25,6 @@
 #include "../graphics/customCursor.h"
 #include "../graphics/phFboFeedback.h"
 #include "../graphics/glutBridge.h"
-#include "../input/tcpClient.h"
-#include "patchResolution.h"
 #include "flowControl.h"
 #include "patchNetwork.h"
 #include "../log/log.h"
@@ -435,13 +433,17 @@ int patchSO(uintptr_t base, const char *soPath)
 }
 #endif
 
-// Ghost Squad Evolution's exit_application, its TEST button and its test menu's
-// EXIT: the game ends, the cabinet's segaboot starts it again, with -t (its test
-// menu) or without. The launcher does it here.
-static void gsevoExit(int status)
+// OutRun 2 SP SDX: whether the game beside its test program (run from the game's folder) keeps
+// its backup data as SBJJ, as some dumps' does, not SBMB.
+static bool outrunGameIsSbjj(void)
 {
-    tcpClientRelaunch(isTestMode() ? "" : "-t");
-    exit(status);
+    char id[4] = {0};
+    FILE *f = fopen("Jennifer", "rb");
+    if (!f)
+        return false;
+    bool sbjj = fseek(f, 0x16d434, SEEK_SET) == 0 && fread(id, 1, 4, f) == 4 && memcmp(id, "SBJJ", 4) == 0;
+    fclose(f);
+    return sbjj;
 }
 
 int initPatch()
@@ -694,8 +696,6 @@ int initPatch()
             detourFunction(0x080e7f94, stubRetZero);
             // Neutral gun calibration by default
             detourFunction(0x08069bce, gsevoGetGunAdjust);
-            // The test menu: the exit() at the end of exit_application
-            replaceCallAtAddress(0x080eec8b, gsevoExit);
 
             cacheModedShaderFiles();
             if (GPUVendor != NVIDIA_GPU)
@@ -2697,10 +2697,15 @@ int initPatch()
                 patchMemoryFromString(0x8064831, "5589e583ec28");
                 patchMemoryFromString(0x806BC94, "2003");
                 patchMemoryFromString(0x806BCDA, "2003");
-                patchMemoryFromString(0x8071D16, "4d42");
-                patchMemoryFromString(0x8071D32, "4d42");
-                patchMemoryFromString(0x8071D56, "4d42");
-                patchMemoryFromString(0x8071D72, "4d42");
+                // The ID of the backup data (SBJJ here): the game's, else each finds the other's
+                // data broken and clears the rankings and settings
+                if (!outrunGameIsSbjj())
+                {
+                    patchMemoryFromString(0x8071D16, "4d42");
+                    patchMemoryFromString(0x8071D32, "4d42");
+                    patchMemoryFromString(0x8071D56, "4d42");
+                    patchMemoryFromString(0x8071D72, "4d42");
+                }
                 patchMemoryFromString(0x8072435, "4d42");
                 patchMemoryFromString(0x8072E87, "7953");
                 patchMemoryFromString(0x8072E92, "7953");
@@ -2745,6 +2750,9 @@ int initPatch()
             detourFunction(0x081400b5, amDipswGetData);
             detourFunction(0x0814012c, stubRetZero);
             patchMemoryFromString(0x08052cb2, "9090909090");
+            // TEST leaves the game: closing its sound first may deadlock with the sound's own
+            // thread (each holds the lock the other waits for); the process ends just after
+            patchMemoryFromString(0x08055362, "9090909090");
             cacheModedShaderFiles();
 
             // Texture glitch hooks
@@ -3084,6 +3092,7 @@ int initPatch()
         }
         break;
         case THE_HOUSE_OF_THE_DEAD_4_SBLC_REVA_TEST:
+        case THE_HOUSE_OF_THE_DEAD_4_SBLC_REVA_TEST2:
         {
             detourFunction(0x080677a0, amDongleInit);
             detourFunction(0x08067a81, amDongleIsAvailable);

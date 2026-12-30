@@ -166,6 +166,7 @@
 #define SEGA_RACE_TV_SBPF 0xb30ab16a                              // DVP-0044
 #define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVA 0x226281ad              // DVP-0003A
 #define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVA_TEST 0x1d1160aa         // DVP-0003A
+#define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVA_TEST2 0x4320c6c8        // DVP-0003A (the same code)
 #define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVB 0xad652b5               // DVP-0003B
 #define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVB_TEST 0xbb24fef8         // DVP-0003B
 #define THE_HOUSE_OF_THE_DEAD_4_SBLC_REVC 0xe213414d              // DVP-0003C

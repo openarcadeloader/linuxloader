@@ -6,6 +6,7 @@
 
 #include "../common/hostNic.h"
 #include "libcShared.h"
+#include "filesystemShared.h"
 #ifdef __linux__
 #include <limits.h>
 #include "../rawthrills/rawthrills.h"
@@ -426,7 +427,10 @@ int system(const char *command)
         return 0;
 
     if (strcmp(command, "touch /tmp/segaboot/test") == 0)
+    {
+        segabootTestFile("/tmp/segaboot/test");
         command = "touch tmp/segaboot/test";
+    }
 
     return _system(command);
 }

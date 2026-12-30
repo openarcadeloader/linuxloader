@@ -45,6 +45,8 @@ extern "C" {
 void ConvertPath(char *dst, const char *src, size_t size);
 int sharedRemove(const char *path);
 int sharedMkdir(const char *path, mode_t mode);
+// The game creates path: the cabinet's segaboot asked to start it again?
+void segabootTestFile(const char *path);
 int sharedOpen(const char *pathname, int flags, ...);
 int sharedOpen64(const char *pathname, int flags, ...);
 int sharedWrite(int fd, const void *buf, size_t count);

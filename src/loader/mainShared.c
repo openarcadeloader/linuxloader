@@ -1448,6 +1448,10 @@ int parseArgs(int argc, char *argv[], char *command, char *originalDir, char *ga
     if (testMode)
     {
         testModePath(gameELF);
+#ifdef __linux__
+        // for the test menu's exit (segabootTestFile): not every game's has a -t
+        setenv("LINUXLOADER_TEST_MODE", "1", 1);
+#endif
     }
 
 #ifdef __linux__

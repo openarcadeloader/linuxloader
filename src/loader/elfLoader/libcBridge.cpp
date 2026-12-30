@@ -1862,7 +1862,10 @@ namespace LibcBridge
             command = "md .\\tmp\\segaboot > nul";
 
         if (strcmp(command, "touch /tmp/segaboot/test") == 0)
+        {
+            segabootTestFile("/tmp/segaboot/test");
             command = "type nul > .\\tmp\\segaboot\\test";
+        }
 
         if (strcmp(command, "touch /var/tmp/atr_init") == 0)
             command = "type nul > .\\tmp\\atr_init";

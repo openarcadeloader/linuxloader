@@ -251,6 +251,7 @@ namespace FileSystemBridge
         MAP("ioctl", sharedIoctl);
         MAP("select", sharedSelect);
         MAP("creat", bridgeCreat);
+        MAP("creat64", bridgeCreat);
         MAP("mkdir", cacheMkdir);
         MAP("rmdir", bridgeRmdir);
         MAP("getcwd", bridgeGetcwd);
@@ -521,6 +522,7 @@ namespace FileSystemBridge
     int bridgeCreat(const char *pathname, int mode)
     {
         fsDirCacheChanged();
+        segabootTestFile(pathname);
         if (strncmp(pathname, "/tmp", 4) == 0)
             pathname += 1;
 
@@ -1243,6 +1245,7 @@ extern "C"
     int bridgeXmknod(int ver, const char *path, unsigned int mode, void *dev)
     {
         log_debug("__xmknod called: ver=%d, path=\"%s\", mode=0x%x", ver, path, mode);
+        segabootTestFile(path);
         return 0;
     }
 

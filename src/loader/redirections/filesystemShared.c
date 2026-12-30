@@ -44,6 +44,8 @@
 #endif
 #include "../common/gamePath.h"
 #include "../input/tcpInput.h"
+#include "../input/tcpClient.h"
+#include "../patching/patchResolution.h"
 #include "../teamplay/teamplay.h"
 #ifndef PATH_MAX
 #define PATH_MAX 260
@@ -305,6 +307,18 @@ static void randomClose(int fd)
 }
 #endif
 
+// A Lindbergh game's TEST button, and its test menu's EXIT: the game creates
+// /tmp/segaboot/test and ends, the cabinet's segaboot starts it again, with -t
+// (its test menu) or without. The launcher does it here, once the game has ended.
+void segabootTestFile(const char *path)
+{
+    if (!path || strcmp(path, "/tmp/segaboot/test") != 0)
+        return;
+    int inTestMenu = getenv("LINUXLOADER_TEST_MODE") != NULL || isTestMode();
+    log_info("segaboot: %s asked", inTestMenu ? "the game" : "the test menu");
+    tcpClientRelaunch(inTestMenu ? "" : "-t");
+}
+
 int sharedOpen(const char *pathname, int flags, ...)
 {
 #ifdef __linux__
@@ -317,6 +331,9 @@ int sharedOpen(const char *pathname, int flags, ...)
     va_start(args, flags);
     int mode = va_arg(args, int);
     va_end(args);
+
+    if (flags & 0x40) // Linux's O_CREAT, on Windows too
+        segabootTestFile(pathname);
 
 #ifdef __linux__
     // X11 socket and Xauthority: never redirect. A game's own libX11 opens
@@ -496,6 +513,8 @@ FILE *sharedFopen(const char *restrict pathname, const char *restrict mode)
 {
     if (_fopen == NULL)
         _fopen = REAL_FUNC(fopen);
+    if (mode && strpbrk(mode, "wa"))
+        segabootTestFile(pathname);
     char pathBuf[PATH_MAX];
     pathname = gameRedirectPath(pathname, pathBuf, sizeof(pathBuf));
 #ifdef _WIN32
@@ -728,6 +747,8 @@ FILE *sharedFopen64(const char *pathname, const char *mode)
 {
     if (_fopen64 == NULL)
         _fopen64 = REAL_FUNC(fopen64);
+    if (mode && strpbrk(mode, "wa"))
+        segabootTestFile(pathname);
     char pathBuf[PATH_MAX];
     pathname = gameRedirectPath(pathname, pathBuf, sizeof(pathBuf));
 #ifdef _WIN32
@@ -1810,6 +1831,34 @@ int open64(const char *pathname, int flags, ...)
     int mode = va_arg(args, int);
     va_end(args);
     return sharedOpen64(pathname, flags, mode);
+}
+
+int creat(const char *pathname, mode_t mode)
+{
+    static int (*real)(const char *, mode_t);
+    if (!real)
+        real = REAL_FUNC(creat);
+    segabootTestFile(pathname);
+    return real(pathname, mode);
+}
+
+int creat64(const char *pathname, mode_t mode)
+{
+    static int (*real)(const char *, mode_t);
+    if (!real)
+        real = REAL_FUNC(creat64);
+    segabootTestFile(pathname);
+    return real(pathname, mode);
+}
+
+// (glibc before 2.33's mknod: Hummer, Primeval Hunt)
+int __xmknod(int ver, const char *path, mode_t mode, dev_t *dev)
+{
+    static int (*real)(int, const char *, mode_t, dev_t *);
+    if (!real)
+        real = REAL_FUNC(__xmknod);
+    segabootTestFile(path);
+    return real(ver, path, mode, dev);
 }
 
 FILE *fopen(const char *restrict pathname, const char *restrict mode)
