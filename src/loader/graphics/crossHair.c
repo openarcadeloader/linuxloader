@@ -8,6 +8,7 @@
 
 #include "crossHair.h"
 #include "border.h"
+#include "../common/gunCrosshair.h"
 #include "../config/config.h"
 #include "../patching/patchResolution.h"
 #include "blitStretching.h"
@@ -182,12 +183,15 @@ int loadCrosshairImage(int player, const char *filepath)
         crossHair[player].vbo = 0;
     }
 
-    SDL_Surface *surface = IMG_Load(filepath);
-    if (!surface)
-    {
+    /* No picture configured, or one that does not load: the loader's own crosshair */
+    SDL_Surface *surface = filepath[0] ? IMG_Load(filepath) : NULL;
+    if (!surface && filepath[0])
         fprintf(stderr, "Failed to load PNG for player %d: %s\n", player + 1, SDL_GetError());
+    crossHair[player].drawn = !surface;
+    if (!surface)
+        surface = gunCrosshairPicture(player);
+    if (!surface)
         return 0;
-    }
     crossHair[player].surface = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
     SDL_DestroySurface(surface);
 
@@ -230,6 +234,7 @@ void updateCrosshairPosition(int player, float normX, float normY)
 
     crossHair[player].x = normX * renderWidth;
     crossHair[player].y = normY * renderHeight;
+    crossHair[player].aimed = true;
     if (testMode || gId == PRIMEVAL_HUNT_SBPP)
         crossHair[player].visible = true;
 }
@@ -321,7 +326,7 @@ void renderCrosshairs(void)
     /* ---- Render crosshairs ---- */
     for (int i = 0; i < MAX_PLAYERS; ++i)
     {
-        if (!crossHair[i].visible)
+        if (!crossHair[i].visible || !crossHair[i].aimed)
             continue;
 
         if (crossHair[i].texture == 0 && crossHair[i].surface != NULL)
@@ -343,8 +348,11 @@ void renderCrosshairs(void)
 
         if (crossHair[i].texture != 0 && crossHair[i].vao != 0)
         {
-            float x = crossHair[i].x - (crossHair[i].width / 2.0f);
-            float y = crossHair[i].y - (crossHair[i].height / 2.0f);
+            /* The drawn crosshair keeps its size relative to the picture (64: a 15th of the
+             * height, as the other gun games'); a configured picture is in pixels. */
+            float scale = crossHair[i].drawn ? renderHeight / 960.0f : 1.0f;
+            float x = crossHair[i].x - (crossHair[i].width * scale / 2.0f);
+            float y = crossHair[i].y - (crossHair[i].height * scale / 2.0f);
             float projection[16] = {0.0f};
             projection[0] = 2.0f / renderWidth;
             projection[5] = -2.0f / renderHeight;
@@ -352,6 +360,8 @@ void renderCrosshairs(void)
             projection[12] = -1.0f + (x * projection[0]);
             projection[13] = 1.0f + (y * projection[5]);
             projection[15] = 1.0f;
+            projection[0] *= scale;
+            projection[5] *= scale;
             glad_glUniformMatrix4fv(gUProjectionLoc, 1, GL_FALSE, projection);
 
             glad_glBindTexture(GL_TEXTURE_2D, crossHair[i].texture);

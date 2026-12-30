@@ -15,6 +15,10 @@ typedef struct
     SDL_Surface *surface;
     time_t lastMovementTime;
     bool visible;
+    // No picture configured: the loader's own, sized with the frame.
+    bool drawn;
+    // Its gun has aimed: hidden before (a player without a gun).
+    bool aimed;
 } Crosshair;
 
 extern bool p1CrossHairInitialized;

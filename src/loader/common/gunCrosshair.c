@@ -66,7 +66,7 @@ static float boxDistance(float x, float y, float hx, float hy)
 // The drawn crosshair, windowsarcadeloader's: a ring, a cross with a gap and
 // a dot, white strokes in the player's colour (1 blue, 2 red) with a black
 // outline, their edges antialiased from each pixel's distance to them.
-static SDL_Surface *drawnCrosshair(int gun)
+SDL_Surface *gunCrosshairPicture(int gun)
 {
     static const uint8_t colours[CROSSHAIR_GUNS][3] = {{0x20, 0x80, 0xff}, {0xff, 0x30, 0x30}};
     SDL_Surface *s = SDL_CreateSurface(CROSSHAIR_SHAPE, CROSSHAIR_SHAPE, SDL_PIXELFORMAT_RGBA32);
@@ -115,7 +115,7 @@ static int loadCrosshair(int gun)
     loaded = IMG_Load(path);
     if (!loaded && configured[0])
         log_warn("no crosshair for player %d (%s)", gun + 1, path);
-    SDL_Surface *rgba = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32) : drawnCrosshair(gun);
+    SDL_Surface *rgba = loaded ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32) : gunCrosshairPicture(gun);
     if (loaded)
         SDL_DestroySurface(loaded);
     if (!rgba)

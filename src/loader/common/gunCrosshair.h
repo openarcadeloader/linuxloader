@@ -1,5 +1,7 @@
 #pragma once
 
+#include <SDL3/SDL_surface.h>
+
 // The guns' crosshairs (gunCrosshair.c), with [CrossHairs]
 // ENABLE_CROSSHAIRS, drawn right before the swap with the game's context
 // current. x, y, width x height: the area drawn in, from its bottom left;
@@ -10,3 +12,7 @@
 // left of the area; 0 when off the screen).
 void gunCrosshairDraw(int x, int y, int width, int height, int window, const char *gameDir,
                       int (*aim)(int gun, float *x, float *y));
+
+// The drawn crosshair of a gun (0 blue, 1 red), RGBA32, for the games
+// without a picture of their own; the caller destroys it.
+SDL_Surface *gunCrosshairPicture(int gun);
