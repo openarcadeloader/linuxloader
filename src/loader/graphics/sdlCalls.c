@@ -296,9 +296,10 @@ void startSDL()
     if (customCursor)
         setCursor(customCursor);
 
+    // Not Ghost Squad Evolution: it draws its own (GSEVO_CROSSHAIR_ALWAYS_ON: during play too)
     if (getConfig()->enableCrosshairs &&
         (gGrp == GROUP_HOD4 || gGrp == GROUP_HOD4_TEST || gGrp == GROUP_HOD4_SP || gGrp == GROUP_HOD4_SP_TEST || gGrp == GROUP_RAMBO ||
-         gId == GHOST_SQUAD_EVOLUTION_SBNJ || gId == PRIMEVAL_HUNT_SBPP))
+         gId == PRIMEVAL_HUNT_SBPP))
         initCrossHairs();
 
     if ((gId == MJ4_SBPN_REVG || gId == MJ4_EVO_SBTA || gId == QUIZ_AXA_SBMS || gId == QUIZ_AXA_SBUR_LIVE) &&

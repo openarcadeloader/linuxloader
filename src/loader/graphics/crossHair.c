@@ -450,29 +450,6 @@ typedef struct
 
 PollingArgs gPollingArgs;
 
-static void *gsevoPollingThreadFunc(void *arg)
-{
-    PollingArgs *args = (PollingArgs *)arg;
-
-    while (args->keepRunning)
-    {
-        uint8_t p1Mode = *(uint8_t *)0x086617E8;
-        uint8_t p2Mode = *(uint8_t *)0x08661994;
-        if (p1Mode == 0x2)
-            crossHair[0].visible = true;
-        else
-            crossHair[0].visible = false;
-
-        if (p2Mode == 0x2)
-            crossHair[1].visible = true;
-        else
-            crossHair[1].visible = false;
-
-        SDL_Delay(10);
-    }
-    return NULL;
-}
-
 // Player modes (CPlayer +0x38): 3 game, 4 hold (cutscenes), 5 select, 6 event.
 // Rambo's scripted aiming (the bow shot at the helicopter) runs in event mode.
 static bool playerModeShowsCrosshair(uint8_t mode)
@@ -547,22 +524,11 @@ void startPollingThread()
         return;
 
     gPollingArgs.keepRunning = true;
-    if (gId == GHOST_SQUAD_EVOLUTION_SBNJ)
-    {
 #ifdef __linux__
-        pthread_create(&pollingThreadId, NULL, gsevoPollingThreadFunc, &gPollingArgs);
+    pthread_create(&pollingThreadId, NULL, pollingThreadFunc, &gPollingArgs);
 #else
-        emuPthreadCreate(&pollingThreadId, NULL, gsevoPollingThreadFunc, &gPollingArgs);
+    emuPthreadCreate(&pollingThreadId, NULL, pollingThreadFunc, &gPollingArgs);
 #endif
-    }
-    else
-    {
-#ifdef __linux__
-        pthread_create(&pollingThreadId, NULL, pollingThreadFunc, &gPollingArgs);
-#else
-        emuPthreadCreate(&pollingThreadId, NULL, pollingThreadFunc, &gPollingArgs);
-#endif
-    }
 }
 
 void stopPollingThread()
