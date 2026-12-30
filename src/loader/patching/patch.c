@@ -378,6 +378,35 @@ static int ramboGetReloadOn(unsigned char player)
     return getSwitch(player + 1, BUTTON_2);
 }
 
+// Ghost Squad Evolution's gun calibration (GUN_ADJ_SMP): each gun's reading at five points, "margin"
+// pixels inside the 640x480 picture's edges, the picture's centre being 0,0 and y growing upwards.
+typedef struct
+{
+    int16_t unused, margin;
+    int16_t top[2], left[2], centre[2], right[2], bottom[2];
+} GsevoGunAdjust;
+
+#define GSEVO_GUN_ADJUST ((GsevoGunAdjust *)0x0859e9b0) // the settings' (user_backup), one per player
+
+// The game's default calibration is its cabinet guns': aims low and to the right with ours, which point
+// where they aim already. A calibration still the default one (kept in the settings from the first start,
+// so in existing saves too) becomes a neutral one; one made in the test menu stays.
+static GsevoGunAdjust *gsevoGetGunAdjust(int player, GsevoGunAdjust *out)
+{
+    static const GsevoGunAdjust defaults[2] = {
+        {0, 16, {-55, 235}, {-318, 32}, {-63, 30}, {207, 19}, {-60, -185}},
+        {0, 16, {0, 229}, {-300, 42}, {-25, 29}, {242, 40}, {-40, -174}},
+    };
+    static const GsevoGunAdjust neutral = {0, 16, {0, 224}, {-304, 0}, {0, 0}, {304, 0}, {0, -224}};
+    GsevoGunAdjust *kept = &GSEVO_GUN_ADJUST[player];
+
+    if (player >= 0 && player < 2 && memcmp(kept, &defaults[player], sizeof(*kept)) == 0)
+        *kept = neutral;
+    if (out)
+        *out = *kept;
+    return kept;
+}
+
 #ifdef _WIN32
 uint32_t bridgeGettid(void)
 {
@@ -652,6 +681,8 @@ int initPatch()
             patchMemoryFromString(0x080f37dd, "EB"); // patch to prevent memory assignment error
             // Stop the extra inputs by removing io_glut_init
             detourFunction(0x080e7f94, stubRetZero);
+            // Neutral gun calibration by default
+            detourFunction(0x08069bce, gsevoGetGunAdjust);
 
             cacheModedShaderFiles();
             if (GPUVendor != NVIDIA_GPU)
