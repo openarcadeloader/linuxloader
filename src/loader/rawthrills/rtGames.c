@@ -1094,6 +1094,8 @@ static const RtSymbol bbhrSymbols[] = {
     {"IrGunRawFiltered", 0x0852aa65},
     {"IrGunAim", 0x0852b381},
     {"IrGunButton", 0x0852acc6},
+    // An audit record by its name (rtBbhr.c).
+    {"AuditRecord", 0x082a4e50},
     {NULL, 0},
 };
 
@@ -2647,6 +2649,7 @@ static const RtGame rtGames[] = {
         .haspAnswers = "hasp",
         .rootPath = "/pm",
         .stubs = bbhdStubs,
+        .install = rtBbhrInstall,
         // "jmp *GOT", the PLT entry.
         .videoModeSymbol = "SDL_SetVideoMode",
         .videoModePrologue = 6,

@@ -554,6 +554,8 @@ const struct FrameLayout *rtIceFrameLayout(int windowWidth, int windowHeight) __
 void rtRsInstall(const RtGame *game) __attribute__((weak));
 void rtRsIoFrame(struct JVSIO *io) __attribute__((weak));
 int rtRsDesktopKey(int key, int special, int held) __attribute__((weak));
+// Big Buck Hunter Reloaded's gun calibration (rtBbhr.c), the same way.
+void rtBbhrInstall(const RtGame *game) __attribute__((weak));
 // Monopoly's shader prefix and spinner (rtMono.c), the same way.
 void rtMonoInstall(const RtGame *game) __attribute__((weak));
 void rtMonoIoFrame(struct JVSIO *io) __attribute__((weak));
