@@ -372,7 +372,9 @@ typedef struct RtGame
     // Games drawing upright at the size they are given, portrait (Pink
     // Panther Jewel Heist): with a bezel, they are given its hole's size and
     // the window the screen's ([Display] WIDTH/HEIGHT), and the frame is
-    // fitted in the hole (see frameScale.h).
+    // fitted in the hole (see frameScale.h). With no bezel, on a
+    // landscape screen, the hole is the cabinet's shape in the middle of it,
+    // unless [Display] KEEP_ASPECT_RATIO is 0.
     int bezelFrame;
     // The executable's own glXGetProcAddress imports get the window
     // scaling's GL wrappers (games linking SDL 1.2 dynamically, see rtDump.c).

@@ -552,8 +552,28 @@ static void setOrtho(int w, int h, int rotate)
     realViewport(hx + (hw - vw) / 2, hy + (hh - vh) / 2, vw, vh);
 }
 
-// The game's size when it is not the window's (bezelFrame): the bezel's hole.
+// The game's size when it is not the window's (bezelFrame): the bezel's hole,
+// or the cabinet's shape.
 static int frameWidth, frameHeight;
+
+// The hole of a bezelFrame game with no bezel: its monitor's shape (its size
+// in gameData.c) in the middle of the window, black around it.
+static void cabinetHole(int width, int height, int *x, int *y, int *holeWidth, int *holeHeight)
+{
+    const GameData *data = getGameData(getConfig()->crc32);
+
+    *holeWidth = width;
+    *holeHeight = height;
+    if (data && data->width > 0 && data->height > 0)
+    {
+        if ((long)width * data->height > (long)height * data->width)
+            *holeWidth = (int)((double)height * data->width / data->height + 0.5) & ~1;
+        else
+            *holeHeight = (int)((double)width * data->height / data->width + 0.5) & ~1;
+    }
+    *x = (width - *holeWidth) / 2;
+    *y = (height - *holeHeight) / 2;
+}
 
 // The games drawing rotated for a monitor on its side (rotateFlag) do it on
 // ROTATE_VERTICAL, but never in a window taller than wide: a vertical screen
@@ -1132,13 +1152,16 @@ void rtInstallVideo(const RtGame *game)
     }
     // The game draws its own picture, at the size of the hole: the window,
     // the screen's size, gets it scaled there under the bezel.
-    if (game->bezelFrame && bezelLoaded() && getConfig()->width > 0 && getConfig()->height > 0)
+    // With no bezel, the hole is the cabinet's shape in the middle of a
+    // landscape window, unless [Display] KEEP_ASPECT_RATIO is off.
+    if (game->bezelFrame && w > 0 && h > 0 && (bezelLoaded() || (getConfig()->keepAspectRatio && w > h)))
     {
+        void (*hole)(int, int, int *, int *, int *, int *) = bezelLoaded() ? bezelHole : cabinetHole;
         int x, y;
-        bezelHole(getConfig()->width, getConfig()->height, &x, &y, &frameWidth, &frameHeight);
-        frameScaleSetFrame(frameWidth, frameHeight, bezelHole);
-        printf("Raw Thrills: bezel, the game drawn at %dx%d in a %dx%d window\n", frameWidth, frameHeight,
-               getConfig()->width, getConfig()->height);
+        hole(w, h, &x, &y, &frameWidth, &frameHeight);
+        frameScaleSetFrame(frameWidth, frameHeight, hole);
+        printf("Raw Thrills: %s, the game drawn at %dx%d in a %dx%d window\n", bezelLoaded() ? "bezel" : "no bezel",
+               frameWidth, frameHeight, w, h);
     }
     if (game->videoModeSymbol)
     {
