@@ -37,6 +37,14 @@ game to the window, preserve its 4:3 aspect ratio and draw Sinden borders
 when enabled. On Batocera, the generator supplies the display size, gun
 border and evdev mappings.
 
+To hide the flashing "PRESS START TO CHALLENGE" of a single player's game
+(the other player can still join), as in Big Buck World:
+
+```ini
+[GameSpecific]
+BBW_HIDE_CHALLENGE = true
+```
+
 ## Rockey boot envelope
 
 The original ELF has no section headers. Its entry at `0x0b15d8b0` opens

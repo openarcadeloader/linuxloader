@@ -74,6 +74,9 @@ bash scripts/linux/runbbs.sh
 Controls are Big Buck Hunter Pro's (the same g3 JAMMA board and guns, see
 [big-buck-hunter-pro.md](big-buck-hunter-pro.md)).
 
+`[GameSpecific] BBW_HIDE_CHALLENGE = true` hides the flashing "PRESS START TO
+CHALLENGE" of a single player's game, as in Hunter Pro and World.
+
 ## Deluxe cabinet: IR guns, calibration, lease
 
 The dump is the Deluxe (IR camera gun) cabinet. Without the IR camera:

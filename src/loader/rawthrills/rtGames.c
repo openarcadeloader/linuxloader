@@ -715,28 +715,32 @@ static const uint16_t bbwMarkHeight = 480;
 // (ChallengeProc) draws it while it waits for the other gun's start; the
 // game's own flag 0x9083e70 makes it remove both prompts instead. The "je"
 // that skips this when the flag is clear is taken out: the other player can
-// still join with their start button.
-static void bbwHideChallenge(void)
+// still join with their start button. Big Buck Safari's is the same (its flag
+// 0x90e0290). Big Buck Hunter Pro's has no such flag:
+// its "ja" skips the same removal unless the game is in states 2 to 5
+// (0xb14933c), and is taken out the same way.
+// code: the test before the short jump, then the jump (its last two bytes).
+static void bbHideChallenge(uintptr_t address, const uint8_t *code, size_t size)
 {
-    static const uint8_t code[] = {0x85, 0xf6, 0x74, 0x1e}; // "test %esi,%esi; je 0x8161b4d"
-    uint8_t *p = (uint8_t *)0x08161b2b;
-    uintptr_t page = (uintptr_t)p & ~(uintptr_t)0xfff;
+    uint8_t *p = (uint8_t *)address;
+    uint8_t *jump = p + size - 2;
+    uintptr_t page = address & ~(uintptr_t)0xfff;
 
-    if (memcmp(p, code, sizeof(code)) != 0)
+    if (memcmp(p, code, size) != 0)
     {
-        log_warn("Big Buck World: no challenge prompt code at %p", (void *)p);
+        log_warn("Raw Thrills: no challenge prompt code at %p", (void *)p);
         return;
     }
 #ifdef _WIN32
     DWORD old;
     if (!VirtualProtect((void *)page, 0x1000, PAGE_EXECUTE_READWRITE, &old))
         return;
-    memset(p + 2, 0x90, 2);
+    memset(jump, 0x90, 2);
     VirtualProtect((void *)page, 0x1000, old, &old);
 #else
     if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
         return;
-    memset(p + 2, 0x90, 2);
+    memset(jump, 0x90, 2);
     mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
 #endif
 }
@@ -746,11 +750,12 @@ static void bbwInstall(const RtGame *game)
     static const uintptr_t reads[] = {0x081acb8b, 0x081ace2b, 0x081ad049, 0x081ad2b9, 0x081ade3c,
                                       0x081ae08b, 0x081ae381, 0x081ae5cb, 0x081aea9e, 0x081b74f5};
     const uint32_t modeHeight = 0x08bbd502, markHeight = (uint32_t)(uintptr_t)&bbwMarkHeight;
+    static const uint8_t challenge[] = {0x85, 0xf6, 0x74, 0x1e}; // "test %esi,%esi; je 0x8161b4d"
 
     (void)game;
     g3DrawInView(0x08082130, -0xd8);
     if (getConfig()->bbwHideChallenge)
-        bbwHideChallenge();
+        bbHideChallenge(0x08161b2b, challenge, sizeof(challenge));
     for (size_t i = 0; i < sizeof(reads) / sizeof(reads[0]); i++)
     {
         uint8_t *p = (uint8_t *)reads[i];
@@ -2237,6 +2242,15 @@ static const RtSymbol bbhproSymbols[] = {
 };
 static const RtStub bbhproStubs[] = {{"JammaLoop", 0}, {NULL, 0}};
 
+static void bbhproInstall(const RtGame *game)
+{
+    static const uint8_t challenge[] = {0x83, 0xfa, 0x03, 0x77, 0x1b}; // "cmp $0x3,%edx; ja 0x80a9ea8"
+
+    (void)game;
+    if (getConfig()->bbwHideChallenge)
+        bbHideChallenge(0x080a9e88, challenge, sizeof(challenge));
+}
+
 // Big Buck Safari: the Pro engine two years on, not wrapped in the Rockey
 // envelope; the same JAMMA board, guns and events.
 static const RtPathAlias bbsRootAliases[] = {{"/bbsuser", "bbsuser"}, {NULL, NULL}};
@@ -2292,8 +2306,12 @@ static const RtStub bbsStubs[] = {
 static void bbsInstall(const RtGame *game)
 {
     static const uintptr_t jumps[] = {0x0809b306, 0x080997bf};
+    static const uint8_t challenge[] = {0x85, 0xc9, 0x74, 0x1e}; // "test %ecx,%ecx; je 0x8101649"
+
     (void)game;
     g3DrawInView(0x08080590, -0xe4);
+    if (getConfig()->bbwHideChallenge)
+        bbHideChallenge(0x08101627, challenge, sizeof(challenge));
     for (size_t i = 0; i < sizeof(jumps) / sizeof(jumps[0]); i++)
     {
         uint8_t *p = (uint8_t *)jumps[i];
@@ -2441,6 +2459,7 @@ static const RtGame rtGames[] = {
         .gunHeight = 480,
         .jammaGunCalibrateOp = 0x16,
         .jammaGunCalibrationModeOp = 0x19,
+        .install = bbhproInstall,
         .offScreenButton = 1,
         .glutGameModeWindow = 1,
         .frameAspect = {4, 3},
