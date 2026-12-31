@@ -539,9 +539,7 @@ one.
 Aliens Armageddon, Ghostbusters Arcade, and Terminator Salvation use
 `run-aa.bat`, `run-gb.bat`, and `run-t4.bat`. Keep the complete dump, including
 its `hasp\` answers and game data. Mouse aims P1, left fires, right reloads
-or pumps, 5/6 add coins, and 1/2 start. In Aliens Armageddon and Terminator
-Salvation each gun's trigger also starts or joins its player. F1 is service
-and F2 opens test.
+or pumps, 5/6 add coins, and 1/2 start. F1 is service and F2 opens test.
 
 `run-dj.bat` starts Doodle Jump: the left/right arrows, mouse X, or gamepad
 left stick move the bar. 5 or Back adds a coin; 1, Space, A, or Start starts.
