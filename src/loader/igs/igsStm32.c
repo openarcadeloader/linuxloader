@@ -332,6 +332,17 @@ static int crazyShootByte(IgsStm32 *s, uint8_t byte)
     uint8_t inputs[25];
     memcpy(inputs, s->inputs, sizeof(inputs));
     igsDebugBits(inputs, 80);
+    static uint8_t lastInputs[10];
+    if (s->trace >= 2 && memcmp(lastInputs, inputs, 10))
+    {
+        memcpy(lastInputs, inputs, 10);
+        printf("%s: I/O board inputs", s->name);
+        for (int i = 0; i < 80; i++) // (49, 52, 55: the ticket sensors, always pulsing)
+            if ((inputs[i >> 3] >> (i & 7) & 1) && i != 49 && i != 52 && i != 55)
+                printf(" %d", i);
+        printf("\n");
+        fflush(stdout);
+    }
     memset(rx, 0, sizeof(s->rx));
     rx[0] = 0xc1;
     for (int i = 0; i < 10; i++)
@@ -1393,7 +1404,8 @@ static void robotsSample(IgsStm32 *s)
 // (Space the middle), 5 coin; station 2 A S D, 6; station 3 J K L, 7; F1
 // service, F2 setting, F3 record; a click fires the cannon aimed nearest it
 // (the mouse; light guns 1-3, evdev). Pads 1-3: X A B (LT, RT the sides), Back
-// coin.
+// coin. The launcher's sticks 1-3 (TCP input): b1 b2 b3 their station's left,
+// middle and right cannons, b4 a gun's trigger (its aim on lx).
 static void crazyShootSample(IgsStm32 *s)
 {
     static const unsigned long keys[] = {'a', 's', 'd', 'j', 'k', 'l', '7', 0xffbf /* F2 */, 0xffc0 /* F3 */};
@@ -1417,15 +1429,21 @@ static void crazyShootSample(IgsStm32 *s)
     // shoot straight at their aims (AimGroup's [Left] [Center] [Right]), at
     // these fractions of the picture's width.
     static const float aimX[9] = {0.120f, 0.205f, 0.292f, 0.414f, 0.499f, 0.585f, 0.706f, 0.792f, 0.877f};
-    int evdev = inputFromBoard();
+    int tcp = tcpInputEnabled(), evdev = inputFromBoard();
     int mouse = !evdev && (desktopPointerButtons() & DESKTOP_POINTER_LEFT);
     for (int g = 0; g < 3; g++)
     {
-        int x = io->state.analogueChannel[ANALOGUE_1 + 2 * g];
+        int x = io->state.analogueChannel[ANALOGUE_1 + 2 * g], max = io->analogueMax;
         int fired = evdev ? (io->state.inputSwitch[PLAYER_1 + g] & BUTTON_1) != 0 : g == 0 && mouse;
-        if (!fired || x <= 0 || io->analogueMax <= 0)
+        if (tcp) // (the sticks themselves: the board has no third player)
+        {
+            x = tcpInputAxis(g, TCP_LX) + 32768;
+            max = 65535;
+            fired = (tcpInputButtons(g) & TCP_B4) != 0;
+        }
+        if (!fired || x <= 0 || max <= 0)
             continue;
-        float fx = (float)x / (float)io->analogueMax, best = 2;
+        float fx = (float)x / (float)max, best = 2;
         int pick = 0;
         for (int a = 0; a < 9; a++)
             if (fabsf(fx - aimX[a]) < best)
@@ -1435,14 +1453,27 @@ static void crazyShootSample(IgsStm32 *s)
             }
         CS_SET(shoot[pick / 3][pick % 3]);
     }
-    // station 1 on the keyboard's player 1 (Z X C, Space)
-    if (player & BUTTON_2) CS_SET(shoot[0][0]);
-    if ((player & BUTTON_3) || ((player & BUTTON_1) && !mouse && !evdev)) CS_SET(shoot[0][1]);
-    if (player & BUTTON_4) CS_SET(shoot[0][2]);
+    if (tcp)
+    {
+        for (int p = 0; p < 3; p++)
+        {
+            uint32_t stick = tcpInputButtons(p);
+            if (stick & TCP_B1) CS_SET(shoot[p][0]);
+            if (stick & TCP_B2) CS_SET(shoot[p][1]);
+            if (stick & TCP_B3) CS_SET(shoot[p][2]);
+        }
+    }
+    else
+    {
+        // station 1 on the keyboard's player 1 (Z X C, Space)
+        if (player & BUTTON_2) CS_SET(shoot[0][0]);
+        if ((player & BUTTON_3) || ((player & BUTTON_1) && !mouse && !evdev)) CS_SET(shoot[0][1]);
+        if (player & BUTTON_4) CS_SET(shoot[0][2]);
+    }
     for (int k = 0; k < 6; k++)
         if (extra & (1u << k))
             CS_SET(shoot[1 + k / 3][k % 3]);
-    for (int p = 0; p < 3; p++)
+    for (int p = 0; p < 3 && !tcp; p++)
     {
         if (desktopPlayerGamepadButton(p, SDL_GAMEPAD_BUTTON_WEST) ||
             desktopPlayerGamepadAxis(p, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000)
@@ -1458,13 +1489,14 @@ static void crazyShootSample(IgsStm32 *s)
     if (extra & (1u << 8)) CS_SET(79);
 
     // each coin a 100 ms pulse, 100 ms apart, on its station's slot: the
-    // keyboard's coin 1 and 2, its 7, each pad's Back
+    // keyboard's coin 1 and 2, its 7, each pad's Back (the launcher's sticks:
+    // their coin is Back too, not counted a second time)
     clock_gettime(CLOCK_MONOTONIC, &ts);
     double now = ts.tv_sec + ts.tv_nsec / 1e9;
     for (int c = 0; c < 3; c++)
     {
         int count = c < 2 ? io->state.coinCount[c] : 0;
-        if (c < 2 && s->fishCoins[c] >= 0 && count != s->fishCoins[c])
+        if (c < 2 && !tcp && s->fishCoins[c] >= 0 && count != s->fishCoins[c])
             s->csCoins[c] += (unsigned)(count - s->fishCoins[c]) & 0xff;
         if (c < 2)
             s->fishCoins[c] = count;
