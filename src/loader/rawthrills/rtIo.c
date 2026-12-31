@@ -472,26 +472,6 @@ __declspec(dllimport) unsigned long __stdcall GetTickCount(void);
 extern Controllers controllers;
 #endif
 
-// Whether this gun axis comes from an absolute evdev device, by the axis its
-// [EVDEV] entry was bound to, written by device name or by path; on Windows
-// an absolute raw input gun (the same guns: Ghostbusters' Sindens aimed
-// inverted both ways). A relative mouse remains on the existing orientation
-// even in INPUT_MODE 2.
-static int irGunAbsoluteAxis(int gun, int y)
-{
-#ifdef _WIN32
-    if (ioFromDesktop)
-        return desktopRawGunAbsolute(gun);
-    EmulatorConfig *config = getConfig();
-    const char *mapping = gun ? (y ? config->arcadeInputs.analogue_4 : config->arcadeInputs.analogue_3)
-                              : (y ? config->arcadeInputs.analogue_2 : config->arcadeInputs.analogue_1);
-    return strstr(mapping, ":ABS:") || strstr(mapping, ":ABS_NEG:");
-#else
-    static const char *const axes[] = {"ANALOGUE_1", "ANALOGUE_2", "ANALOGUE_3", "ANALOGUE_4"};
-    return !ioFromDesktop && inputAxisMapped(axes[gun * 2 + y]);
-#endif
-}
-
 // A gun's position from the loader's input, 0..1 from the top left; 0 off
 // the screen (a light gun reports the edge of its range there, the desktop
 // pointer 0).
@@ -512,12 +492,6 @@ static int irGunOnScreen(int gun, float *x, float *y)
     // fill it (the desktop pointer is already the picture's).
     if (!ioFromDesktop && !frameScaleWindowToGame(x, y))
         return 0;
-    if (currentGame->irGunInvertX)
-        *x = 1.f - *x;
-    if (currentGame->irAbsGunInvertX && irGunAbsoluteAxis(gun, 0))
-        *x = 1.f - *x;
-    if (currentGame->irAbsGunInvertY && irGunAbsoluteAxis(gun, 1))
-        *y = 1.f - *y;
     return 1;
 }
 

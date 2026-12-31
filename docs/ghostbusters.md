@@ -69,12 +69,18 @@ This build requests input backends `0x482`, which omits the IR backend
 hooks `InputInit` to include that flag (`0x486`) and stubs `IrInit` because
 the loader supplies the camera reports. Without this change, no `IrGun*`
 hooks are called and calibration remains at X/Y zero with inactive buttons.
-Ghostbusters also interprets IR X from right to left; the profile reverses
-the supplied X coordinate for desktop and relative mouse input. Absolute
-evdev gun mappings (`:ABS:` or `:ABS_NEG:`), including Sinden guns, apply an
-additional X and Y orientation correction. This is selected per player and
-axis, so a relative mouse used alongside a gun keeps its existing orientation.
-Both Sinden players' axis directions were confirmed on Batocera.
+The boot's gun calibration ("LEFT GUN: Aim left gun so balls hit target") is
+left out: `NoMountedGuns` (`0x807ce10`, the developers' mouse option) answers
+yes. Without a saved calibration for both guns it took the screen at every
+start (openarcadeloader issue #168), and a saved one keeps the aim within
+0.1..0.9 of the screen (slot `+0x24`/`+0x28`), turned around when its bounds
+are backwards. The four aim slots (`0x181`..`0x184`) answer 0..1 instead,
+whatever the saves hold: mice, sticks and absolute guns need no orientation
+of their own. A calibration made from the test menu does not last past a
+restart.
+
+The first coin slot (`0x14c`) pays for the right player and the second
+(`0x14d`) for the left one, unlike Aliens Armageddon's: `gbIoInputs`.
 
 When no recorded dongle memory is present, the synthesized memory starts
 with the factory setup flag at byte `0x39` set to 1. The factory setup menu
@@ -110,28 +116,8 @@ With no physical guns, the Batocera generator assigns physical mice before
 streaming mice: the local mouse is P1 and a Sunshine/Moonlight mouse can be P2.
 Virtual keyboard aggregators, touchscreens and pen devices are excluded.
 
-The game's saved mounted-gun calibration can still reverse the aim after
-the loader supplies IR coordinates. For example, the original player 1
-records had `y_orient=1` and Y limits `847` to `80`, while the confirmed
-mouse test used `y_orient=0` and limits `181` to `740`. Reusing a different
-`pmuser/` can therefore change axis direction. Calibration has three copies
-at `pmuser/aud/save/mountedGun0Calibration.{0,1,2}.xml`; they are checksummed
-RTDT containers, so preserve complete records when backing up or restoring
-them rather than editing their XML payload alone.
-
-A calibration saved while the gun had no input can contain identical minimum
-and maximum values (the supplied P2 record had X `956..956` and Y `542..542`).
-That puts the normalized aim outside the screen and can suppress gun buttons.
-For a collapsed axis, the loader uses the emulated camera's `0..800` X or
-`0..600` Y range in memory. Valid ranges keep their calibration; the saved
-RTDT records are preserved until the operator recalibrates through the game.
-
-Backwards saved bounds are also normalized in memory. On the Sinden cabinet,
-P1 had X `1364..521` and Y `554..325`; P2 had X `649..-1` and Y `228..-1`.
-Those ranges produced correct normalized aim but always set the IR offscreen
-flag, freezing the `GUN_FOLLOW` gun models and beams. Sorting the bounds and
-recomputing raw coordinates keeps normalized aim and firing unchanged while
-letting the engine clear the offscreen flag for on-screen positions.
+The calibration records are `pmuser/aud/save/mountedGun{0,1}Calibration.{0,1,2}.xml`,
+checksummed RTDT containers; the loader ignores them since issue #168.
 
 ## Executable identification
 

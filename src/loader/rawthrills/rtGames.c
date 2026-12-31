@@ -1288,6 +1288,7 @@ static const RtSymbol gbSymbols[] = {
     {"io_get_input_digital", 0x0818b0e4},
     {"io_get_input_analog", 0x0818b598},
     {"io_set_input_raw_range", 0x0818aea3},
+    {"io_set_input_range", 0x0818afa8},
     {"io_rio_loop", 0x0818fb86},
     {"InputInit", 0x0808c320},
     {"CheckFileIntegrity", 0x080b6440},
@@ -1298,6 +1299,7 @@ static const RtSymbol gbSymbols[] = {
     {"IrGunRawFiltered", 0x0847f829},
     {"IrGunAim", 0x0848014a},
     {"IrGunButton", 0x0847fa8e},
+    {"NoMountedGuns", 0x0807ce10},
     {NULL, 0},
 };
 
@@ -1562,6 +1564,24 @@ static const RtIoInput aaIoInputs[] = {
     {RT_IO_SWITCH, PLAYER_1, AA_IO_VOL_DOWN, BUTTON_DOWN},
     {RT_IO_COIN, 0, AA_IO_COIN0, 0},
     {RT_IO_COIN, 1, AA_IO_COIN1, 0},
+    {RT_IO_END, 0, 0, 0},
+};
+
+// Ghostbusters Arcade: the switches of Aliens Armageddon, on the same slots,
+// but its first coin slot pays for the right player and its second for the
+// left one.
+static const RtIoInput gbIoInputs[] = {
+    {RT_IO_SWITCH, PLAYER_1, AA_IO_START0, BUTTON_START},
+    {RT_IO_SWITCH, PLAYER_1, AA_IO_START0, BUTTON_1},
+    {RT_IO_SWITCH, PLAYER_2, AA_IO_START1, BUTTON_START},
+    {RT_IO_SWITCH, PLAYER_2, AA_IO_START1, BUTTON_1},
+    {RT_IO_SWITCH, PLAYER_1, AA_IO_SERVICE, BUTTON_SERVICE},
+    {RT_IO_SWITCH, PLAYER_2, AA_IO_SERVICE, BUTTON_SERVICE},
+    {RT_IO_SWITCH, SYSTEM, AA_IO_DIAG, BUTTON_TEST},
+    {RT_IO_SWITCH, PLAYER_1, AA_IO_VOL_UP, BUTTON_UP},
+    {RT_IO_SWITCH, PLAYER_1, AA_IO_VOL_DOWN, BUTTON_DOWN},
+    {RT_IO_COIN, 0, AA_IO_COIN1, 0},
+    {RT_IO_COIN, 1, AA_IO_COIN0, 0},
     {RT_IO_END, 0, 0, 0},
 };
 
@@ -3286,10 +3306,9 @@ static const RtGame rtGames[] = {
         .parseArgsPrologue = 6,
         .videoModeSymbol = "SDL_SetVideoMode",
         .videoModePrologue = 6,
-        // Cabinet switches use the same I/O slots as Aliens Armageddon.
         .ioLoopSymbol = "io_rio_loop",
         .ioLoopPrologue = 6,
-        .ioInputs = aaIoInputs,
+        .ioInputs = gbIoInputs,
         .ioDesktop = 1,
         .irGunActiveSymbol = "IrGunActive",
         .irGunRawSymbols = {"IrGunRaw", "IrGunRawFiltered"},
@@ -3297,9 +3316,6 @@ static const RtGame rtGames[] = {
         .irGunAimSymbol = "IrGunAim",
         // Two 0x34-byte analog slots, then three 0x2c-byte buttons.
         .irGunSlots = 0x08b36404,
-        .irGunInvertX = 1,
-        .irAbsGunInvertX = 1,
-        .irAbsGunInvertY = 1,
         .irGunSlotStride = 0xec,
         .irGunButtonSlot = 0x68,
     },

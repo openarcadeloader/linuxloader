@@ -311,12 +311,6 @@ typedef struct RtGame
     // The io slot of the first gun's X aim, which io_irtrack's init gives a
     // raw range (0: 0x181; Big Buck Hunter Reloaded's moved to 0x1a1).
     uint32_t irGunAimSlot;
-    // Games whose IR raw X range runs from right to left.
-    int irGunInvertX;
-    // Absolute lightgun axes needing the opposite orientation to desktop
-    // and relative mouse input. Applies only to evdev ABS mappings.
-    int irAbsGunInvertX;
-    int irAbsGunInvertY;
     // io_irtrack's gun slots: the address of its pointer to them, the bytes
     // a gun's take and the offset of its first button's (0x2c bytes each:
     // trigger, pump, then the third button). The games invert their buttons

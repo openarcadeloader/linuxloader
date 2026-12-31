@@ -1,4 +1,4 @@
-// Ghostbusters Arcade: enable its IR backend, handle an absent shader backup
+// Ghostbusters Arcade: enable its IR backend without its gun calibration, handle an absent shader backup
 // listed in the shipping integrity manifest, and give its memory pools room
 // for the test menu's saves.
 
@@ -19,6 +19,23 @@ static int inputInit(int flags)
 {
     // This build requests 0x482 even though its default gun map needs IR.
     return inputInitOrig(flags | 4);
+}
+
+// The developers' mouse option, asked by the boot's gun calibration and by
+// the guns' connection test (always connected here): yes. The calibration is
+// for the cabinet's ball shooters. Without a saved one for both guns it takes
+// the screen at each start (openarcadeloader issue #168), and a saved one
+// keeps the aim within 0.1..0.9 of the screen, turned around when its bounds
+// are backwards. The loader's guns point where they aim already: their slots
+// answer 0..1 (Y up, see rtIo.c's irGunAim), whatever the saves hold.
+#define GB_GUN_SLOT 0x181
+static int (*ioSetInputRange)(int id, float low, float high);
+
+static int noMountedGuns(void)
+{
+    for (int axis = 0; axis < 4; axis++)
+        ioSetInputRange(GB_GUN_SLOT + axis, 0.f, 1.f);
+    return 1;
 }
 
 static int checkFile(const char *path, void *buffer, int length)
@@ -65,6 +82,9 @@ void rtGbInstall(const RtGame *game)
     inputInitOrig = rtTrampoline("InputInit", 6);
     if (!inputInitOrig || rtDetour("InputInit", inputInit) != 0)
         log_error("Ghostbusters: IR input backend could not be enabled");
+    *(void **)&ioSetInputRange = rtSymbol("io_set_input_range");
+    if (!ioSetInputRange || rtDetour("NoMountedGuns", noMountedGuns) != 0)
+        log_error("Ghostbusters: the cabinet's gun calibration could not be left out");
     // push ebp; mov esp,ebp; sub $0x1d8,esp (9 whole bytes).
     checkFileOrig = rtTrampoline("CheckFileIntegrity", 9);
     if (!checkFileOrig || rtDetour("CheckFileIntegrity", checkFile) != 0)
