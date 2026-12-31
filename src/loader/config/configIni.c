@@ -97,7 +97,7 @@ int createDefaultIni(const char *filePath)
 
     // [Graphics]
     fprintf(file, "[Graphics]\n");
-    fprintf(file, "# Set to true if you experience flickering in hummer\n");
+    fprintf(file, "# Hummer games: no fast math in the shaders, the picture flickers with it on NVIDIA cards\n");
     fprintf(file, "HUMMER_FLICKER_FIX = %s\n\n", defaults.hummerFlickerFix ? "true" : "false");
     fprintf(file, "# Set to true if you want to render LGJ using the mesa patches\n");
     fprintf(file, "LGJ_RENDER_WITH_MESA = %s\n\n", defaults.lgjRenderWithMesa ? "true" : "false");

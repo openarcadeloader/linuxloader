@@ -158,7 +158,7 @@ void setDefaultValues(EmulatorConfig *cfg)
     cfg->freeplay = -1;
     cfg->showDebugMessages = 0;
     cfg->useAltJvsPassthrough = 0;
-    cfg->hummerFlickerFix = 0;
+    cfg->hummerFlickerFix = 1;
     cfg->keepAspectRatio = 1;
     cfg->scalingFilterNearest = 0;
     cfg->ramboGunsSwitch = 0;
