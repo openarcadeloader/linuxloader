@@ -1445,8 +1445,10 @@ int sharedIoctl(int fd, unsigned long int request, ...)
         return 0;
 #endif
 #ifdef _WIN32
-    // The Namco games' sockets: FIONBIO and FIONREAD are Winsock's.
-    if ((isNamcoEs1Game() || isNamcoN2Game()) && (request == 0x5421 || request == 0x541b) && argp)
+    // The Namco games' sockets: FIONBIO and FIONREAD are Winsock's. America's
+    // Army's link too: it closes it when select() says it is readable and
+    // FIONREAD counts nothing.
+    if ((isNamcoEs1Game() || isNamcoN2Game() || gvrHasLink()) && (request == 0x5421 || request == 0x541b) && argp)
     {
         u_long value = request == 0x5421 ? (u_long)*(int *)argp : 0;
         if (ioctlsocket(bridgeSocketHandle(fd), request == 0x5421 ? FIONBIO : FIONREAD, &value) == 0)
@@ -1725,8 +1727,10 @@ int sharedSelect(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
     // Winsock's select, the Linux bitmaps converted both ways (Tank! Tank!
     // Tank!'s cabinet link waits there; 0 at once made it spin on a recvfrom).
     // The IGS games' too: their touch screen's serial port is a socket pair
-    // (igsA27.c), IQ Paradise waits for its answers there.
-    if (isNamcoEs1Game() || isNamcoN2Game() || isIgsGame())
+    // (igsA27.c), IQ Paradise waits for its answers there. America's Army's
+    // link to its I/O daemon (gvrLink.c) sends nothing until its select()
+    // says it is connected.
+    if (isNamcoEs1Game() || isNamcoN2Game() || isIgsGame() || gvrHasLink())
     {
         int r = winsockSelect(nfds, readfds, writefds, exceptfds, timeout);
         if (r >= 0)

@@ -39,8 +39,9 @@ nothing visible.
   TEST. Free play unless `[Emulation] FREEPLAY = false` (`CFG,0,0,...`).
   `GVR_LINK_TRACE=1` logs the lines.
 - `globalvr/gvrCrosshair.c`: `[CrossHairs] ENABLE_CROSSHAIRS = true` draws a
-  crosshair per gun into the picture at the game's `SDL_GL_SwapBuffers` (the
-  arcade HUD shows none; `set AAAHUD bShowCrosshair True` does nothing).
+  crosshair per gun into the picture at the game's `SDL_GL_SwapBuffers`, for
+  the players in the game only (`EV,PLAYER,p,START` to `END`; none in the
+  attract mode) (the arcade HUD shows none; `set AAAHUD bShowCrosshair True` does nothing).
 - `HOME` is `home/` next to `System/`: `~/.armyops260/System/ArmyOps.ini`
   is made from `Default.ini` (the Windows viewport) and set to SDLDrv at
   640x480, fullscreen if the loader's config is (or asks for a larger

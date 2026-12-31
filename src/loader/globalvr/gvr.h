@@ -19,6 +19,8 @@
 // Game descriptor of the running game, or NULL if it is not a Global VR game.
 const GvrGame *gvrCurrentGame(void);
 int isGvrGame(void);
+// Whether the game talks to an I/O daemon over TCP (linkPort, gvrLink.c).
+int gvrHasLink(void);
 
 // Called from initMain(), before the hooks are enabled.
 int gvrInit(void);
@@ -44,6 +46,9 @@ int gvrLinkConnect(int fd, const struct sockaddr *addr, socklen_t length,
 // Player's gun (0, 1) in pixels of the game's 640x480 picture, as the link
 // last sent it: 0 when it is off the screen.
 int gvrLinkGun(int player, int *x, int *y);
+// Whether the player (0, 1) is in the game, as the game last told the link:
+// 0 in the attract mode.
+int gvrLinkPlaying(int player);
 
 // The loader's crosshairs over the guns' aim ([CrossHairs] ENABLE_CROSSHAIRS),
 // drawn into the game's picture at each SDL_GL_SwapBuffers (gvrCrosshair.c).

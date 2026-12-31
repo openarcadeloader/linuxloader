@@ -54,6 +54,12 @@ int isGvrGame(void)
     return gvrCurrentGame() != NULL;
 }
 
+int gvrHasLink(void)
+{
+    const GvrGame *g = gvrCurrentGame();
+    return g && g->linkPort;
+}
+
 const char *gvrRedirectPath(const char *path, char *buf, size_t size)
 {
     const GvrGame *g = gvrCurrentGame();

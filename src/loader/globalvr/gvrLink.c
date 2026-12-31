@@ -93,6 +93,43 @@ static void sendLine(int fd, const char *line)
     }
 }
 
+// The players in the game, as it tells them: playing from START or CONTINUE
+// to END (the continue countdown over), joined until the attract mode is back.
+static struct
+{
+    volatile int joined, playing;
+} players[LINK_PLAYERS];
+
+static void resetPlayers(void)
+{
+    for (int p = 0; p < LINK_PLAYERS; p++)
+        players[p].joined = players[p].playing = 0;
+}
+
+static void playerEvent(const char *event)
+{
+    int p = event[0] - '0';
+
+    if (p < 0 || p >= LINK_PLAYERS || event[1] != ',')
+        return;
+    event += 2;
+    if (!strcmp(event, "START") || !strcmp(event, "CONTINUE"))
+        players[p].joined = players[p].playing = 1;
+    else if (!strcmp(event, "END"))
+        players[p].playing = 0;
+}
+
+int gvrLinkPlaying(int player)
+{
+    if (player < 0 || player >= LINK_PLAYERS)
+        return 0;
+    for (int p = 0; p < LINK_PLAYERS; p++)
+        if (players[p].playing)
+            return players[player].playing;
+    // The last ones out keep their guns up to the attract mode.
+    return players[player].joined;
+}
+
 static void handleLine(int fd, const char *line)
 {
     if (trace)
@@ -101,6 +138,10 @@ static void handleLine(int fd, const char *line)
         sendLine(fd, getConfig()->freeplay == 0 ? LINK_CONFIG : LINK_CONFIG_FREEPLAY);
     else if (!strcmp(line, "EV,COIN"))
         sendLine(fd, "EV,COIN,1");
+    else if (!strcmp(line, "EV,ATTRACT"))
+        resetPlayers();
+    else if (!strncmp(line, "EV,PLAYER,", 10))
+        playerEvent(line + 10);
 }
 
 // A desktop pointer's position (0..1 over the window) on the 4:3 picture,
@@ -170,11 +211,12 @@ static const char *buttonFields(const char *line)
 
 static void serve(int fd)
 {
-    static const int players[LINK_PLAYERS] = {PLAYER_1, PLAYER_2};
+    static const int jvsPlayers[LINK_PLAYERS] = {PLAYER_1, PLAYER_2};
     char sent[LINK_PLAYERS][64] = {{0}}, in[1024];
     int inLength = 0, lastCoins[2] = {0}, coinsSeen = 0, lastTest = 0, ticks = 0;
     int desktop = !inputFromBoard();
 
+    resetPlayers();
     for (;;)
     {
         fd_set readable;
@@ -212,7 +254,7 @@ static void serve(int fd)
             ticks = 0;
         for (int p = 0; p < LINK_PLAYERS; p++)
         {
-            unsigned int switches = io->state.inputSwitch[players[p]];
+            unsigned int switches = io->state.inputSwitch[jvsPlayers[p]];
             int trigger = (switches & BUTTON_1) != 0;
             int onScreen = gunPosition(io, p, desktop, &guns[p]);
             int reload = (switches & BUTTON_2) || (trigger && !onScreen);

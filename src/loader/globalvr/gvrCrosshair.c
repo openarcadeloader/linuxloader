@@ -1,5 +1,6 @@
 // The loader's crosshairs for America's Army, whose arcade HUD shows none:
-// a ring and a cross over each gun's aim (player 1 red, player 2 blue), drawn
+// a ring and a cross over the aim of each player in the game (player 1 red,
+// player 2 blue; none in the attract mode), drawn
 // into the game's 640x480 picture before each of its SDL_GL_SwapBuffers
 // (with sdl12-compat, the frame it scales to the window afterwards). Legacy
 // GL, as the game's renderer, every state touched put back. The GL entry
@@ -137,8 +138,8 @@ static void drawCrosshairs(void)
     GLint program = 0, active = GL_TEXTURE0, units = 1;
     int x[2], y[2], shown[2];
 
-    shown[0] = gvrLinkGun(0, &x[0], &y[0]);
-    shown[1] = gvrLinkGun(1, &x[1], &y[1]);
+    shown[0] = gvrLinkPlaying(0) && gvrLinkGun(0, &x[0], &y[0]);
+    shown[1] = gvrLinkPlaying(1) && gvrLinkGun(1, &x[1], &y[1]);
     if ((!shown[0] && !shown[1]) || loadGl() < 0)
         return;
 
