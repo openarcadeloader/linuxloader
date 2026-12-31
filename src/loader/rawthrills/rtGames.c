@@ -745,6 +745,58 @@ static void bbHideChallenge(uintptr_t address, const uint8_t *code, size_t size)
 #endif
 }
 
+// The update check of Big Buck World and Safari (issue #163): "Connecting...",
+// the maker's server asked, then "No New Game Updates Required At This Time."
+// for a few seconds. At boot when the last one is more than 24 hours old, and
+// in the attract mode, at the operator's hour, when it is more than 23 hours
+// old. Nothing to update from any more: both always find the last one recent.
+typedef struct
+{
+    uintptr_t address;
+    uint8_t code[6];
+    uint8_t fixed[6];
+} BbUpdateJump;
+
+static void bbSkipUpdateCheck(const BbUpdateJump jumps[2])
+{
+    for (int i = 0; i < 2; i++)
+    {
+        uint8_t *p = (uint8_t *)jumps[i].address;
+        uintptr_t page = jumps[i].address & ~(uintptr_t)0xfff;
+
+        if (memcmp(p, jumps[i].code, sizeof(jumps[i].code)) != 0)
+        {
+            log_warn("Raw Thrills: no update check code at %p", (void *)p);
+            continue;
+        }
+#ifdef _WIN32
+        DWORD old;
+        if (!VirtualProtect((void *)page, 0x1000, PAGE_EXECUTE_READWRITE, &old))
+            continue;
+        memcpy(p, jumps[i].fixed, sizeof(jumps[i].fixed));
+        VirtualProtect((void *)page, 0x1000, old, &old);
+#else
+        if (mprotect((void *)page, 0x1000, PROT_READ | PROT_WRITE | PROT_EXEC) != 0)
+            continue;
+        memcpy(p, jumps[i].fixed, sizeof(jumps[i].fixed));
+        mprotect((void *)page, 0x1000, PROT_READ | PROT_EXEC);
+#endif
+    }
+}
+
+static const BbUpdateJump bbwUpdateJumps[2] = {
+    // Boot: "cmp %ebx,%eax; jbe" the end of the check, then "sub $..,%esp".
+    {0x080da660, {0x39, 0xd8, 0x76, 0x08, 0x83, 0xec}, {0x39, 0xd8, 0xeb, 0x08, 0x83, 0xec}},
+    // Attract mode: "jbe" the next step.
+    {0x080da562, {0x0f, 0x86, 0xcf, 0xfc, 0xff, 0xff}, {0x90, 0xe9, 0xcf, 0xfc, 0xff, 0xff}},
+};
+
+static const BbUpdateJump bbsUpdateJumps[2] = {
+    // Boot: "ja" the check.
+    {0x0809a923, {0x0f, 0x87, 0x1f, 0xff, 0xff, 0xff}, {0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
+    {0x0809a842, {0x0f, 0x86, 0x16, 0xfd, 0xff, 0xff}, {0x90, 0xe9, 0x16, 0xfd, 0xff, 0xff}},
+};
+
 static void bbwInstall(const RtGame *game)
 {
     static const uintptr_t reads[] = {0x081acb8b, 0x081ace2b, 0x081ad049, 0x081ad2b9, 0x081ade3c,
@@ -754,6 +806,7 @@ static void bbwInstall(const RtGame *game)
 
     (void)game;
     g3DrawInView(0x08082130, -0xd8);
+    bbSkipUpdateCheck(bbwUpdateJumps);
     if (getConfig()->bbwHideChallenge)
         bbHideChallenge(0x08161b2b, challenge, sizeof(challenge));
     for (size_t i = 0; i < sizeof(reads) / sizeof(reads[0]); i++)
@@ -2310,6 +2363,7 @@ static void bbsInstall(const RtGame *game)
 
     (void)game;
     g3DrawInView(0x08080590, -0xe4);
+    bbSkipUpdateCheck(bbsUpdateJumps);
     if (getConfig()->bbwHideChallenge)
         bbHideChallenge(0x08101627, challenge, sizeof(challenge));
     for (size_t i = 0; i < sizeof(jumps) / sizeof(jumps[0]); i++)
