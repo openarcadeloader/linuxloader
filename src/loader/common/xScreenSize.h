@@ -9,8 +9,8 @@
 #include <dlfcn.h>
 #include <stddef.h>
 
-// The primary monitor's size (the first one's without a primary) when there
-// are several (RandR 1.5), else 0: a single screen keeps the X screen's size.
+// The primary monitor's size (without a primary the one at 0,0, as Wine, else
+// the first) when there are several (RandR 1.5), else 0: a single screen keeps the X screen's size.
 static inline int xPrimaryMonitorSize(void *x11, void *dpy, unsigned long root, int *width, int *height)
 {
     // XRRMonitorInfo
@@ -37,10 +37,16 @@ static inline int xPrimaryMonitorSize(void *x11, void *dpy, unsigned long root, 
         Monitor *monitors = getMonitors(dpy, root, 1, &count);
         if (monitors && count > 1)
         {
-            int best = 0;
+            int best = 0, rank = 0;
             for (int i = 0; i < count; i++)
-                if (monitors[i].primary)
+            {
+                int r = monitors[i].primary ? 2 : !monitors[i].x && !monitors[i].y;
+                if (r > rank)
+                {
                     best = i;
+                    rank = r;
+                }
+            }
             if (monitors[best].width > 0 && monitors[best].height > 0)
             {
                 *width = monitors[best].width;
