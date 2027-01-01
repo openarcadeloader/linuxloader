@@ -721,6 +721,10 @@ static int padStickState(const RtIoInput *in)
     int x, y;
     if (in->type != RT_IO_SWITCH || in->player != PLAYER_1)
         return 0;
+    // (a stick moving an analog input is no joystick too: Doodle Jump's bar)
+    for (const RtIoInput *a = currentGame->rioAnalogs; a && a->type != RT_IO_END; a++)
+        if (a->type == RT_IO_PAD_AXIS)
+            return 0;
     x = desktopGamepadAxis(SDL_GAMEPAD_AXIS_LEFTX);
     y = desktopGamepadAxis(SDL_GAMEPAD_AXIS_LEFTY);
     switch (in->source)

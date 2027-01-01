@@ -2122,6 +2122,9 @@ static const RtIoInput djRioSwitches[] = {
     {RT_IO_SWITCH, SYSTEM, GA_SW_TEST, BUTTON_TEST},
     {RT_IO_SWITCH, PLAYER_1, GA_SW_VOL_UP, BUTTON_7},
     {RT_IO_SWITCH, PLAYER_1, GA_SW_VOL_DOWN, BUTTON_8},
+    // the operator menu's up and down too
+    {RT_IO_SWITCH, PLAYER_1, GA_SW_VOL_UP, BUTTON_UP},
+    {RT_IO_SWITCH, PLAYER_1, GA_SW_VOL_DOWN, BUTTON_DOWN},
     {RT_IO_COIN, 0, GA_SW_COIN1, 0},
     {RT_IO_COIN, 1, GA_SW_COIN2, 0},
     {RT_IO_END, 0, 0, 0},
