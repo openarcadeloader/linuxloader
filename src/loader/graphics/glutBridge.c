@@ -113,6 +113,7 @@ void bridgeGlutSwapBuffers(void)
     teamplayDrawCrosshairs(blitWidth, blitHeight);
 #endif
 
+    blitBorderOnPicture = config->borderEnabled && gId == GHOST_SQUAD_EVOLUTION_SBNJ;
     blitStretch();
 
     // (the Raw Thrills games' is already in their frame, around their picture:

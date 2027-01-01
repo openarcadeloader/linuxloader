@@ -784,6 +784,7 @@ void bridgeGlxSwapBuffers(Display *dpy, GLXDrawable drawable)
     namcoEs1BeforeSwap(dpy, drawable);
 #endif
 
+    blitBorderOnPicture = config->borderEnabled;
     if (config->borderEnabled && !ownSize)
         drawGameBorder(renderWidth ? renderWidth : config->width, renderHeight ? renderHeight : config->height,
                        config->whiteBorderPercentage, config->blackBorderPercentage);

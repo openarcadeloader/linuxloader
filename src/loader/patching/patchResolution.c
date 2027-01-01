@@ -31,6 +31,7 @@ extern int gHeight;
 extern SDL_Window *g_SdlWindow;
 extern bool phShowCursorInGame;
 
+extern int blitFillWindow; // blitStretching.h
 int srtvX = 0;
 int srtvW, srtvH;
 int phX, phY, phW, phH;
@@ -2451,6 +2452,42 @@ __attribute__((naked)) static void replacementXmtTexture(void)
             : "esi");
 }
 
+// KEEP_ASPECT_RATIO for the wide Lindbergh games (1280x768, 1360x768, 800x480), drawn at the
+// screen's size whatever its shape: drawn at their cabinet's shape instead, every patch below
+// following gWidth and gHeight, and blitStretch() puts the picture in the middle. 1360x768 and
+// 16:9 are the same shape but for a few pixels: left alone.
+static void keepWidePicture(void)
+{
+    int w = getConfig()->nativeWidth, h = getConfig()->nativeHeight;
+    // Virtua Fighter 5 R and Final Showdown draw a 5:3 scene: cut on a narrower screen. Drawn
+    // whole there without KEEP_ASPECT_RATIO too, then stretched over the screen.
+    bool cut = false;
+
+    switch (gId)
+    {
+        case VIRTUA_FIGHTER_5_FINAL_SHOWDOWN_SBUV_REVA:
+        case VIRTUA_FIGHTER_5_FINAL_SHOWDOWN_SBXX_REVB:
+        case VIRTUA_FIGHTER_5_FINAL_SHOWDOWN_SBXX_REVB_6000:
+        case VIRTUA_FIGHTER_5_SBQU_R:
+        case VIRTUA_FIGHTER_5_SBQU_R_REVD:
+        case VIRTUA_FIGHTER_5_SBQU_R_REVG:
+            // (the terminal's own picture is 4:3)
+            if (getConfig()->vf5CabinetMode == TERMINAL)
+                return;
+            cut = gWidth * 3 < gHeight * 5;
+    }
+    if (!(getConfig()->keepAspectRatio || cut) || isTestMode() || strncmp(getDvpName(), "DVP-", 4) != 0 || w * 2 < h * 3)
+        return;
+    if (gWidth == 640 && gHeight == 480) // the games' own 4:3 mode
+        return;
+    float shape = (float)w / (float)h, screen = (float)gWidth / (float)gHeight;
+    if (screen > shape * 1.01f)
+        gWidth = (int)(gHeight * shape + 0.5f) & ~1;
+    else if (screen < shape * 0.99f)
+        gHeight = (int)(gWidth / shape + 0.5f) & ~1;
+    blitFillWindow = !getConfig()->keepAspectRatio;
+}
+
 int initResolutionPatches()
 {
     int numDisplays;
@@ -2460,6 +2497,7 @@ int initResolutionPatches()
     // We respect the After Burner Climax cabinet's original 4:3 aspect ratio if the user requests it
     if (gGrp == GROUP_ABC && getConfig()->keepAspectRatio)
         gWidth = gHeight * 4 / 3;
+    keepWidePicture();
 
     switch (gId)
     {
@@ -3545,6 +3583,9 @@ int initResolutionPatches()
                 gWidth = displayMode->w;
                 float oriAspect = (float)768 / (float)1365;
                 gHeight = (int)(gWidth * oriAspect + 0.5f);
+                // (a 4:3 screen filled, unless KEEP_ASPECT_RATIO)
+                if (!getConfig()->keepAspectRatio)
+                    gHeight = displayMode->h;
             }
 
             setVariable(0x082e1323, gWidth);  // Set ResX
@@ -3571,6 +3612,9 @@ int initResolutionPatches()
                 gWidth = displayMode->w;
                 float oriAspect = (float)768 / (float)1365;
                 gHeight = (int)(gWidth * oriAspect + 0.5f);
+                // (a 4:3 screen filled, unless KEEP_ASPECT_RATIO)
+                if (!getConfig()->keepAspectRatio)
+                    gHeight = displayMode->h;
             }
 
             setVariable(0x082E006b, gWidth);  // Set ResX
@@ -4120,7 +4164,10 @@ int initResolutionPatches()
         break;
         case THE_HOUSE_OF_THE_DEAD_4_SPECIAL_SBLS:
         {
-            if (gWidth <= 1024 && gHeight <= 768)
+            // KEEP_ASPECT_RATIO: the picture drawn at 4:3, blitStretch() puts it in the middle.
+            if (getConfig()->keepAspectRatio && gWidth * 3 > gHeight * 4)
+                gWidth = gHeight * 4 / 3;
+            if (gWidth == 1024 && gHeight == 768)
                 break;
             patchMemoryFromString(0x0804d2f4, "9090909090"); // setresolutiontype
             setVariable(0x084563c4, gWidth);
@@ -4133,7 +4180,10 @@ int initResolutionPatches()
         break;
         case THE_HOUSE_OF_THE_DEAD_4_SPECIAL_SBLS_REVB:
         {
-            if (gWidth <= 1024 && gHeight <= 768)
+            // KEEP_ASPECT_RATIO: the picture drawn at 4:3, blitStretch() puts it in the middle.
+            if (getConfig()->keepAspectRatio && gWidth * 3 > gHeight * 4)
+                gWidth = gHeight * 4 / 3;
+            if (gWidth == 1024 && gHeight == 768)
                 break;
             patchMemoryFromString(0x0804d7e2, "9090909090"); // setresolutiontype
             setVariable(0x084c35c4, gWidth);
@@ -4358,7 +4408,7 @@ int initResolutionPatches()
         break;
         case VIRTUA_TENNIS_3_SBKX:
         {
-            if (gWidth <= 1360 && gHeight <= 768)
+            if (gWidth == 1360 && gHeight == 768)
                 break;
             patchMemoryFromString(0x081759b3, "9090");
             setVariable(0x081759bb, gWidth);
@@ -4382,7 +4432,7 @@ int initResolutionPatches()
         break;
         case VIRTUA_TENNIS_3_SBKX_REVA:
         {
-            if (gWidth <= 1360 && gHeight <= 768)
+            if (gWidth == 1360 && gHeight == 768)
                 break;
             patchMemoryFromString(0x081759e3, "9090");
             setVariable(0x081759eb, gWidth);
@@ -4406,7 +4456,7 @@ int initResolutionPatches()
         break;
         case VIRTUA_TENNIS_3_SBKX_REVB:
         {
-            if (gWidth <= 1360 && gHeight <= 768)
+            if (gWidth == 1360 && gHeight == 768)
                 break;
             patchMemoryFromString(0x08175ad7, "9090");
             setVariable(0x08175adf, gWidth);

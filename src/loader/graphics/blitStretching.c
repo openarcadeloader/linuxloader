@@ -47,6 +47,8 @@ GLuint fboId = 0;
 GLuint fboTextureId = 0;
 
 int drawableW = 1;
+int blitBorderOnPicture = 0;
+int blitFillWindow = 0;
 int drawableH = 1;
 
 Dest dest;
@@ -290,6 +292,27 @@ void blitWindowToRender(float windowX, float windowY, float *renderX, float *ren
 }
 
 /*
+ * A light gun's aim on the window (0..1, across or down) to the same point of the picture
+ * blitStretch() fits in it, its edge when it is beside it. With the gun border around the
+ * picture, the gun's point is the picture's already. From the sizes, not dest: this runs on the
+ * input's thread, and dest is rewritten at each frame.
+ */
+float blitGunToPicture(int vertical, float v)
+{
+    if (!fboInitialized || blitBorderOnPicture || blitFillWindow || gameIsOutrunChihiroMode || drawableW <= 1 || drawableH <= 1 ||
+        blitWidth <= 0 || blitHeight <= 0)
+        return v;
+
+    float pictureAspect = (float)blitWidth / (float)blitHeight, windowAspect = (float)drawableW / (float)drawableH;
+    // the part of the window the picture takes this way
+    float part = vertical ? windowAspect / pictureAspect : pictureAspect / windowAspect;
+    if (part >= 0.999f)
+        return v;
+    v = (v - (1.0f - part) / 2.0f) / part;
+    return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
+}
+
+/*
  * Inverse of blitWindowToRender: takes a point in the game's render space and returns
  * where it lands on screen once blitStretch has scaled and letterboxed the frame.
  */
@@ -473,6 +496,9 @@ void blitStretch()
         dest.Y = 0;
         dest.W = drawableW;
         dest.H = drawableH;
+
+        if (blitFillWindow)
+            gameAspect = windowAspect;
 
         if (windowAspect > gameAspect)
         {

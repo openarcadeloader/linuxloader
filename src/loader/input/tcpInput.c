@@ -12,6 +12,7 @@
 #include <time.h>
 
 #include "../config/config.h"
+#include "../graphics/blitStretching.h"
 #include "../hardware/lindbergh/jvs.h"
 #include "../log/log.h"
 #include "sdlInput.h"
@@ -320,6 +321,10 @@ static void applyFrame(const uint32_t frameButtons[4], const int16_t frameAxes[4
                 reached[player][action] = 1;
                 if (isAnalogAction(action))
                 {
+                    // a gun's aim on the screen: on the picture, black bars beside it or not (not
+                    // Let's Go Jungle: its mounted guns' default calibration widens the aim itself)
+                    if (isAxis && boardPath && gGrp != GROUP_LGJ && (action == LA_GunX || action == LA_GunY))
+                        v = blitGunToPicture(action == LA_GunY, v);
                     // the axis that moves it (an analogue action on a button: pressed or not)
                     if (isAxis || v > 0)
                         value[player][action] = v;

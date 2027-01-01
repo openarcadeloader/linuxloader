@@ -416,6 +416,8 @@ typedef struct
     JVSIOType jvsIOType;
     int hummerFlickerFix;
     int keepAspectRatio;
+    // The size of the game's own picture (gameData.c), whatever WIDTH and HEIGHT.
+    int nativeWidth, nativeHeight;
     int scalingFilterNearest;
     int seats; // games drawing a screen per seat side by side: the seats shown (0: the game's default)
     int fpsLimiter;

@@ -385,6 +385,8 @@ void applyIniConfig(EmulatorConfig *config, const IniConfig *ini)
     // [Display]
     int nativeWidth = config->width;
     int nativeHeight = config->height;
+    config->nativeWidth = nativeWidth;
+    config->nativeHeight = nativeHeight;
     int autoWidth = isAuto(ini, "Display", "WIDTH");
     int autoHeight = isAuto(ini, "Display", "HEIGHT");
     config->width = getInt(ini, "Display", "WIDTH", nativeWidth);
