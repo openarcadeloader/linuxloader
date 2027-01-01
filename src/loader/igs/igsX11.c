@@ -28,6 +28,7 @@ int igsScreenSize(int *width, int *height)
 #include <stdio.h>
 #include <X11/Xlibint.h>
 
+#include "../common/xScreenSize.h"
 #include "igs.h"
 #include "../graphics/x11Bridge.h"
 
@@ -41,14 +42,7 @@ void igsUnlockDisplay(void *display)
 
 int igsScreenSize(int *width, int *height)
 {
-    Display *dpy = XOpenDisplay(NULL);
-
-    if (!dpy)
-        return 0;
-    *width = DisplayWidth(dpy, DefaultScreen(dpy));
-    *height = DisplayHeight(dpy, DefaultScreen(dpy));
-    XCloseDisplay(dpy);
-    return *width > 0 && *height > 0;
+    return xScreenSize(width, height);
 }
 #endif
 

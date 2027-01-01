@@ -32,6 +32,7 @@ void bridgeGlutReshapeFunc(void (*callback)(int, int));
 #include <unistd.h>
 #include <X11/Xlib.h>
 #include "../common/xKeepFullscreen.h"
+#include "../common/xScreenSize.h"
 #endif
 
 #include "rawthrills.h"
@@ -589,19 +590,15 @@ static int drawRotated(void)
     return getConfig()->rotateVertical && !portraitWindow();
 }
 
-// The screen's size (the primary one on Windows, the X screen on Linux).
+// The screen's size (the primary one's).
 static int screenSize(int *width, int *height)
 {
 #ifdef _WIN32
     *width = GetSystemMetrics(SM_CXSCREEN);
     *height = GetSystemMetrics(SM_CYSCREEN);
 #else
-    Display *dpy = XOpenDisplay(NULL);
-    if (!dpy)
+    if (!xScreenSize(width, height))
         return 0;
-    *width = DisplayWidth(dpy, DefaultScreen(dpy));
-    *height = DisplayHeight(dpy, DefaultScreen(dpy));
-    XCloseDisplay(dpy);
 #endif
     return *width > 0 && *height > 0;
 }

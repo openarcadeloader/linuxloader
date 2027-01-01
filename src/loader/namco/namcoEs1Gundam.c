@@ -36,6 +36,7 @@
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <X11/Xutil.h>
+#include "../common/xScreenSize.h"
 #endif
 
 #include "namcoEs1Game.h"
@@ -1435,8 +1436,13 @@ __attribute__((force_align_arg_pointer)) static Window gameCreateWindow(Display 
             width = w, height = h;
         else if (getConfig()->fullscreen)
         {
-            width = (unsigned)DisplayWidth(dpy, DefaultScreen(dpy));
-            height = (unsigned)DisplayHeight(dpy, DefaultScreen(dpy));
+            int screenWidth = DisplayWidth(dpy, DefaultScreen(dpy));
+            int screenHeight = DisplayHeight(dpy, DefaultScreen(dpy));
+#ifndef _WIN32
+            xScreenSize(&screenWidth, &screenHeight);
+#endif
+            width = (unsigned)screenWidth;
+            height = (unsigned)screenHeight;
             x = y = 0;
         }
     }
