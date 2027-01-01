@@ -16,7 +16,11 @@
 
 #ifdef __linux__
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include <dlfcn.h>
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
@@ -37,7 +41,9 @@ HIDDEN void *tcpRealDlsym(void)
     {
         *(void **)&realDlsymFn = dlvsym(RTLD_NEXT, "dlsym", "GLIBC_2.34");
         if (!realDlsymFn)
-            *(void **)&realDlsymFn = dlvsym(RTLD_NEXT, "dlsym", "GLIBC_2.0");
+            *(void **)&realDlsymFn = dlvsym(RTLD_NEXT, "dlsym", "GLIBC_2.0"); // i386
+        if (!realDlsymFn)
+            *(void **)&realDlsymFn = dlvsym(RTLD_NEXT, "dlsym", "GLIBC_2.2.5"); // x86-64
     }
     return (void *)realDlsymFn;
 }
@@ -380,6 +386,62 @@ REALIGN int XQueryKeymap(Display *display, char keys[32])
     return filterXQueryKeymap(display, keys);
 }
 
+#ifdef __x86_64__
+// The 64-bit games' library (loader64) has no x11Bridge.c nor
+// x11StackAlign.c: the rest of the functions the games import (Unity links
+// Xlib), and the devices refused at open as filesystemShared.c does (SDL in
+// Unity's player reads evdev, hidraw and joydev itself).
+int XPending(Display *display)
+{
+    return tcpFilterXPending(display);
+}
+
+int XEventsQueued(Display *display, int mode)
+{
+    return tcpFilterXEventsQueued(display, mode);
+}
+
+int XNextEvent(Display *display, XEvent *event)
+{
+    return tcpFilterXNextEvent(display, event);
+}
+
+int XPeekEvent(Display *display, XEvent *event)
+{
+    return tcpFilterXPeekEvent(display, event);
+}
+
+int XIfEvent(Display *display, XEvent *event, Predicate predicate, XPointer arg)
+{
+    return tcpFilterXIfEvent(display, event, predicate, arg);
+}
+
+Bool XQueryPointer(Display *display, Window window, Window *root, Window *child, int *rootX, int *rootY, int *winX,
+                   int *winY, unsigned int *mask)
+{
+    return tcpFilterXQueryPointer(display, window, root, child, rootX, rootY, winX, winY, mask);
+}
+
+// open(path, flags[, mode]): the third argument handed on as it came.
+#define OPEN(name)                                                                                                     \
+    int name(const char *path, int flags, unsigned int mode)                                                           \
+    {                                                                                                                  \
+        static int (*real)(const char *, int, unsigned int);                                                           \
+        if (tcpInputBlocksPath(path))                                                                                  \
+        {                                                                                                              \
+            errno = ENOENT;                                                                                            \
+            return -1;                                                                                                 \
+        }                                                                                                              \
+        if (!real && tcpRealDlsym())                                                                                   \
+            *(void **)&real = realDlsymFn(RTLD_NEXT, #name);                                                           \
+        return real(path, flags, mode);                                                                                \
+    }
+// (open itself is unityRt.c's, which asks tcpInputBlocksPath too)
+OPEN(open64)
+OPEN(__open_2)
+OPEN(__open64_2)
+#endif
+
 // --- dlsym ---
 
 static const struct
@@ -432,6 +494,27 @@ HIDDEN void *tcpFilterDlsym(void *handle, const char *name)
 
 // dlsym(handle, name): the filtered function, else a jump to libc's, the
 // caller's return address untouched.
+#ifdef __x86_64__
+__asm__(".text\n"
+        ".globl dlsym\n"
+        ".type dlsym, @function\n"
+        "dlsym:\n"
+        "    pushq %rdi\n"
+        "    pushq %rsi\n"
+        "    subq $8, %rsp\n"
+        "    call tcpFilterDlsym\n"
+        "    testq %rax, %rax\n"
+        "    jz 1f\n"
+        "    addq $24, %rsp\n"
+        "    ret\n"
+        "1:\n"
+        "    call tcpRealDlsym\n"
+        "    addq $8, %rsp\n"
+        "    popq %rsi\n"
+        "    popq %rdi\n"
+        "    jmp *%rax\n"
+        ".size dlsym, .-dlsym\n");
+#else
 __asm__(".text\n"
         ".globl dlsym\n"
         ".type dlsym, @function\n"
@@ -447,5 +530,46 @@ __asm__(".text\n"
         "    call tcpRealDlsym\n"
         "    jmp *%eax\n"
         ".size dlsym, .-dlsym\n");
+#endif
+
+#elif defined(_WIN32)
+
+// Windows: a game's SDL 1.2 or 2 is the loader's SDL.dll or SDL2.dll, both
+// over SDL3.dll, which reads the window's keys and mouse, and the pads. Its
+// input events are turned off there, so no layer above ever sees one (SDL
+// 1.2's key state is made of them too). The loader's own SDL 3 is another
+// one, linked in: graphics/sdlCalls.c drops its input.
+
+#include <stdbool.h>
+#include <windows.h>
+
+#include <SDL3/SDL_events.h>
+
+#include "../log/log.h"
+#include "tcpInput.h"
+
+void tcpInputFilterSdl(void)
+{
+    static int done;
+    void(SDLCALL * setEventEnabled)(Uint32, bool);
+    HMODULE sdl3;
+
+    if (done || !tcpInputEnabled() || !(sdl3 = GetModuleHandleA("SDL3.dll")))
+        return;
+    *(FARPROC *)&setEventEnabled = GetProcAddress(sdl3, "SDL_SetEventEnabled");
+    if (!setEventEnabled)
+    {
+        log_error("TCP input: SDL3.dll has no SDL_SetEventEnabled, the game's SDL still reads the keyboard");
+        return;
+    }
+    done = 1;
+    // Keyboard, mouse, joystick, gamepad and touch events, then the pens':
+    // the same ones as pollEvents() drops.
+    for (Uint32 type = SDL_EVENT_KEY_DOWN; type < SDL_EVENT_CLIPBOARD_UPDATE; type++)
+        setEventEnabled(type, false);
+    for (Uint32 type = SDL_EVENT_PEN_PROXIMITY_IN; type <= SDL_EVENT_PEN_AXIS; type++)
+        setEventEnabled(type, false);
+    log_info("TCP input: the game's SDL reads no keyboard, mouse or pad");
+}
 
 #endif

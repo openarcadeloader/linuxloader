@@ -23,6 +23,7 @@
 #include "unity.h"
 #include "../../config/iniParser.h"
 #include "../../common/xScreenSize.h"
+#include "../../input/tcpInput.h"
 
 // ---------------------------------------------------------------------------
 // Settings: the loader's linuxloader.ini, named by LINUXLOADER_CONFIG (else
@@ -155,6 +156,12 @@ int open(const char *path, int flags, ...)
     if (flags & (O_CREAT | O_TMPFILE))
         mode = va_arg(ap, mode_t);
     va_end(ap);
+    // TCP input: no device for the player's own SDL (see tcpInput.h).
+    if (tcpInputBlocksPath(path))
+    {
+        errno = ENOENT;
+        return -1;
+    }
     return realOpen(mapPath(path), flags, mode);
 }
 

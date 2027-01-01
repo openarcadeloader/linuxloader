@@ -42,6 +42,7 @@
 #include "../../../input/tcpInput.h"
 #define UNITY_WIN_DIR_IMPL
 #include "../../unity/win/unityWinDir.h"
+#include "../../unity/win/unityWinTcp.h"
 
 extern const UnityGame mcocGame;
 const UnityGame *unityGame = &mcocGame;
@@ -790,7 +791,7 @@ int mcocPointer(int width, int height, float *x, float *y, int *button)
 {
     POINT p;
     RECT r;
-    if (!gameWindow || !gameFocused() || !GetCursorPos(&p) || !ScreenToClient(gameWindow, &p) ||
+    if (tcpInputEnabled() || !gameWindow || !gameFocused() || !GetCursorPos(&p) || !ScreenToClient(gameWindow, &p) ||
         !GetClientRect(gameWindow, &r) || r.right <= 0 || r.bottom <= 0)
         return 0;
     *x = (float)p.x * width / r.right;
@@ -978,6 +979,7 @@ __declspec(dllexport) int mcocWinMain(HINSTANCE instance, const wchar_t *args, i
     hookPaths();
     hookNetwork();
     hookProcesses();
+    unityWinTcpFilter();
     MH_EnableHook(MH_ALL_HOOKS);
     if (!tcpInputEnabled()) // the launcher quits
         CloseHandle(CreateThread(NULL, 0, quitWatch, NULL, 0, NULL));

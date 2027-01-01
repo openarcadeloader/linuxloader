@@ -362,6 +362,29 @@ static void gamepadStick(JVSIO *io)
         io->state.inputSwitch[PLAYER_1] |= BUTTON_RIGHT;
 }
 
+// The cabinet's keypad, which the extra maps read from the desktop's number
+// pad (its SDL keys, slots too): with TCP input, the launcher's, any player's.
+#define SDL12_KP0 256
+#define SDL12_KP_MULTIPLY 268
+#define SDL12_KP_ENTER 271
+
+static void keypadSlots(int dt)
+{
+    uint32_t buttons = 0;
+
+    for (int p = 0; p < TCP_PLAYERS; p++)
+        buttons |= tcpInputButtons(p);
+    for (const RtMap *m = currentGame->extraMaps; m && (m->src || m->dst); m++)
+    {
+        uint32_t bit = m->src >= SDL12_KP0 && m->src < SDL12_KP0 + 10 ? TCP_KP0 << (m->src - SDL12_KP0)
+                       : m->src == SDL12_KP_MULTIPLY                 ? TCP_KPSTAR
+                       : m->src == SDL12_KP_ENTER                    ? TCP_KPHASH
+                                                                     : 0;
+        if (bit)
+            ioDigitalSet((int)m->src, dt, (buttons & bit) != 0);
+    }
+}
+
 // Runs as one of the engine's I/O backends, once per frame inside InputLoop.
 static int ioLoopHook(int dt)
 {
@@ -450,6 +473,8 @@ static int ioLoopHook(int dt)
 #endif
         ioDigitalSet(in->io, dt, held);
     }
+    if (tcpInputEnabled())
+        keypadSlots(dt);
     rangesSet = 1;
     if (currentGame->ioFrame)
         currentGame->ioFrame(io);

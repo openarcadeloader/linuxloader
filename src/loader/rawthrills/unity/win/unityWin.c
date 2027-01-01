@@ -20,6 +20,7 @@
 #include "../unity.h"
 #include "../../../config/iniParser.h"
 #include "../../../input/tcpInput.h"
+#include "unityWinTcp.h"
 #define UNITY_WIN_DIR_IMPL
 #include "unityWinDir.h"
 #ifdef UNITY_WIN_NERF
@@ -695,6 +696,7 @@ EXPORT int WIN_ENTRY(HINSTANCE instance, const wchar_t *args, int show)
     hookLocale();
     hookPaths();
     hookProcesses();
+    unityWinTcpFilter();
 #ifdef UNITY_WIN_NERF
     hookBorder();
 #endif

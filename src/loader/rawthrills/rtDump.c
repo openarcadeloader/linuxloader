@@ -18,6 +18,7 @@
 #include "rawthrills.h"
 #include "../config/config.h"
 #include "../graphics/frameScale.h"
+#include "../input/tcpInput.h"
 #include "../log/log.h"
 #include "../elfLoader/glHooks.hpp"
 
@@ -723,6 +724,7 @@ int rtReplaceLib(const RtGame *game)
         log_error("Raw Thrills: cannot load %s", libPath);
         return -1;
     }
+    tcpInputFilterSdl();
     dynStart = (const rtElf32_Dyn *)rtMainDynamic();
     if (!dynStart || !rtAddrInImage((uint32_t)(uintptr_t)dynStart))
     {

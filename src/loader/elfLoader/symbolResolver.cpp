@@ -52,6 +52,8 @@ extern "C"
 #include "../log/log.h"
 #include "../patching/patch.h"
 
+extern "C" void tcpInputFilterSdl(void); // input/tcpInput.h
+
 extern "C" void __gmon_start__()
 {
     log_debug("Dummy __gmon_start__ called");
@@ -384,6 +386,7 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
                         m_LoadedLibraries.push_back(reinterpret_cast<void *>(handle));
                     }
                     log_info("Successfully loaded DLL from search path: %s", candidatePath.c_str());
+                    tcpInputFilterSdl();
                     return;
                 }
                 log_warn("Failed to load DLL from path: %s", candidatePath.c_str());
@@ -400,6 +403,7 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
                 m_LoadedLibraries.push_back(reinterpret_cast<void *>(handle));
             }
             log_info("Successfully loaded DLL library: %s", targetName.c_str());
+            tcpInputFilterSdl();
             return;
         }
         log_warn("Failed to load as DLL: %s. Will fallback to native ELF loader if possible.", targetName.c_str());

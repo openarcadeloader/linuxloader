@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "ll64.h"
+#include "../input/tcpInput.h"
 
 typedef uint64_t XID;
 typedef XID Window, Atom, Colormap, Cursor, Pixmap, Drawable, KeySym, VisualID, Time;
@@ -321,6 +322,8 @@ static int linuxKey(LPARAM lp)
 static unsigned modifierState(void)
 {
     unsigned s = 0;
+    if (tcpInputEnabled())
+        return 0;
     if (GetKeyState(VK_SHIFT) & 0x8000) s |= 1;
     if (GetKeyState(VK_CAPITAL) & 1) s |= 2;
     if (GetKeyState(VK_CONTROL) & 0x8000) s |= 4;
@@ -363,7 +366,7 @@ int lxGamePointer(float *x, float *y)
     XWin *w = presented;
     POINT p;
     int fx, fy, fw, fh;
-    if (!w || !GetCursorPos(&p) || !ScreenToClient(w->hwnd, &p))
+    if (tcpInputEnabled() || !w || !GetCursorPos(&p) || !ScreenToClient(w->hwnd, &p))
         return 0;
     frameRect(w, &fx, &fy, &fw, &fh);
     if (fw <= 0 || fh <= 0)
@@ -433,6 +436,11 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     XEvent e;
     if (!w)
         return DefWindowProcW(hwnd, msg, wp, lp);
+    // TCP input: the launcher's only, no key nor mouse (input/tcpInput.h),
+    // the quit keys neither: the launcher ends the game
+    if (tcpInputEnabled() && ((msg >= WM_KEYFIRST && msg <= WM_KEYLAST) ||
+                              (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || msg == WM_MOUSELEAVE))
+        return 0;
     switch (msg)
     {
     case WM_CLOSE:
@@ -607,7 +615,7 @@ static unsigned symToKeycode(KeySym sym)
     return 0;
 }
 
-int lxKeyHeld(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
+int lxKeyHeld(int vk) { return !tcpInputEnabled() && (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
 // ---------------------------------------------------------------------------
 // Atoms.
@@ -1093,7 +1101,15 @@ static SYSV int xQueryPointer(void *d, Window id, Window *root, Window *child, i
     XWin *w = findWindow(id);
     POINT p;
     (void)d;
-    GetCursorPos(&p);
+    // (TCP input: a pointer that never moves, at the window's top left)
+    if (tcpInputEnabled())
+    {
+        p.x = p.y = 0;
+        if (w)
+            ClientToScreen(w->hwnd, &p);
+    }
+    else
+        GetCursorPos(&p);
     *root = ROOT_WINDOW;
     *child = 0;
     *rx = p.x;
@@ -1400,7 +1416,7 @@ static SYSV int xQueryKeymap(void *d, char keys[32])
 {
     (void)d;
     memset(keys, 0, 32);
-    if (!lxGameFocused())
+    if (tcpInputEnabled() || !lxGameFocused())
         return 1;
     for (size_t i = 0; i < LX_COUNT(keymap); i++)
     {

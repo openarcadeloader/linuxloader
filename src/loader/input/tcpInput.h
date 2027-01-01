@@ -36,7 +36,10 @@ struct JVSIO;
 #define TCP_SERVICE (1u << 14)
 #define TCP_TEST (1u << 15)
 #define TCP_CARD (1u << 16)
+// The number pad (a cabinet's keypad): digits 0 to 9 (TCP_KP0 << n), * and #.
 #define TCP_KP0 (1u << 17)
+#define TCP_KPSTAR (1u << 27)
+#define TCP_KPHASH (1u << 28)
 
 // Its axes: sticks -32768..32767 (+y down), pedals 0..32767.
 enum
@@ -57,6 +60,11 @@ int tcpInputEnabled(void);
 // The input devices no one opens with TCP input (evdev, hidraw, joydev,
 // hiddev, uinput): the game's own SDL or readers find none.
 int tcpInputBlocksPath(const char *path);
+#ifdef _WIN32
+// The same for the SDL DLLs standing in for the game's (SDL.dll, SDL2.dll):
+// called once one is loaded.
+void tcpInputFilterSdl(void);
+#endif
 
 // The loader feeds the game's controls from the JVS state (getJVSIO): with
 // evdev input (INPUT_MODE = 2), and with TCP input, which fills it as evdev

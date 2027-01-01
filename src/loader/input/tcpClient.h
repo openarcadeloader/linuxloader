@@ -30,7 +30,7 @@ int tcpClientKeys(const char **names, int max);
 // The virtual stick's inputs as TCP_MAP names them: its buttons (bit n),
 // then its axes; the index of a name (its first n characters, n < 0: all,
 // case aside), -1 if none.
-#define TCP_BUTTON_INPUTS 27
+#define TCP_BUTTON_INPUTS 29
 #define TCP_INPUTS (TCP_BUTTON_INPUTS + 6)
 extern const char *const tcpInputNames[TCP_INPUTS];
 int tcpInputIndex(const char *name, int n);

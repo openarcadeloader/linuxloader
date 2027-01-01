@@ -69,6 +69,7 @@ if((WIN32 OR MINGW OR CMAKE_C_COMPILER MATCHES "mingw") AND CMAKE_SIZEOF_VOID_P 
         src/loader/rawthrills/unity/unityMono.c
         src/loader/rawthrills/unity/unityTcp.c
         src/loader/rawthrills/unity/win/unityWinDir.c
+        src/loader/rawthrills/unity/win/unityWinTcp.c
         src/loader/input/tcpClient.c
         src/loader/input/tcpInputMode.c
         src/loader/input/tcpNames.c
@@ -114,6 +115,7 @@ if((WIN32 OR MINGW OR CMAKE_C_COMPILER MATCHES "mingw") AND CMAKE_SIZEOF_VOID_P 
         src/loader/rawthrills/unity/unityMono.c
         src/loader/rawthrills/unity/unityTcp.c
         src/loader/rawthrills/unity/win/unityWinDir.c
+        src/loader/rawthrills/unity/win/unityWinTcp.c
         src/loader/input/tcpClient.c
         src/loader/input/tcpInputMode.c
         src/loader/input/tcpNames.c
@@ -352,6 +354,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux" AND NOT MINGW AND NOT CMAKE_C_COMPILER MATC
         src/loader/input/tcpNames.c
         src/loader/input/tcpOutputs.c
         src/loader/input/tcpInputMode.c
+        src/loader/input/tcpInputFilter.c
         src/loader/graphics/border.c
         src/loader/graphics/borderFrame.c
         src/loader/graphics/frameScale.c
@@ -512,6 +515,7 @@ elseif(WIN32 OR MINGW OR CMAKE_C_COMPILER MATCHES "mingw")
         src/loader/input/wheelSetup.c
         src/loader/rawthrills/unity/unityTcp.c
         src/loader/rawthrills/unity/win/unityWinDir.c
+        src/loader/rawthrills/unity/win/unityWinTcp.c
         src/loader/input/tcpNames.c
         src/loader/config/iniParser.c
         src/minhook/src/buffer.c

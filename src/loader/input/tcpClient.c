@@ -51,6 +51,7 @@ typedef int Sock;
 const char *const tcpInputNames[TCP_INPUTS] = {
     "up",  "down", "left", "right", "b1",   "b2",   "b3",  "b4",    "b5",  "b6",    "b7", "b8", "start", "coin",
     "service", "test", "card", "kp0", "kp1", "kp2", "kp3", "kp4", "kp5", "kp6", "kp7", "kp8", "kp9",
+    "kpstar", "kphash",
     "lx",  "ly",   "rx",   "ry",    "accel", "brake",
 };
 
