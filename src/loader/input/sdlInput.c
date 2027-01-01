@@ -2254,6 +2254,20 @@ void updateCombinedAxes()
     }
 }
 
+// Too Spicy's factory gun calibration is its cabinet's: the picture is the middle 92 % (x) and 96 % (y) of
+// the gun's travel, so an aim sent as it is lands too far from the centre. Off the picture (a reload) stays
+// so, and a calibration made in the test menu is used as it is.
+static float tooSpicyGunReading(bool isX, float aim)
+{
+    static const uint16_t factory[6] = {0x1000, 0x1000, 0x8000, 0x8000, 0xf000, 0xf000};
+    const uint8_t *backup = *(const uint8_t **)0x0a89fcdc; // none yet while the game starts
+    const uint8_t *settings = backup ? *(const uint8_t **)(backup + 0xc) : NULL;
+
+    if (aim <= 0.0f || aim >= 1.0f || (settings && memcmp(settings + 0x16, factory, sizeof(factory)) != 0))
+        return aim;
+    return 0.5f + (aim - 0.5f) * (isX ? 0.9225f : 0.958f);
+}
+
 /**
  * @brief Processes all actions that have changed state since the last frame.
  * It iterates through the "dirty list", reads the current state of each action,
@@ -2369,7 +2383,10 @@ void processChangedActions()
                     updateCrosshairPosition(player - 1, xPos, yPos);
                 }
 
-                setAnalogue(map->jvsInput, (int)((map->inverted ? 1.0f - state->analogValue : state->analogValue) * jvsAnalogueMaxValue));
+                float reading = map->inverted ? 1.0f - state->analogValue : state->analogValue;
+                if (gId == TOO_SPICY_SBMV && (actionId == LA_GunX || actionId == LA_GunY))
+                    reading = tooSpicyGunReading(actionId == LA_GunX, reading);
+                setAnalogue(map->jvsInput, (int)(reading * jvsAnalogueMaxValue));
                 break;
             case JVS_CALL_COIN:
                 if (state->isActive)

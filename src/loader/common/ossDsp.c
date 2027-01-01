@@ -133,18 +133,19 @@ static SDL_AudioSpec dspSpec = {SDL_AUDIO_S16LE, 2, 44100};
 static int fragments = DSP_FRAGMENTS;
 static int fragmentSize = DSP_FRAGMENT_SIZE;
 
-// Ghost Squad Evolution's snd_util.so: OpenAL 0.0.8 too, its OSS backend.
+// Ghost Squad Evolution's snd_util.so and Too Spicy: OpenAL 0.0.8 too, its OSS backend (without a sound
+// device Too Spicy crashes in it at start-up: a black screen for ever).
 extern uint32_t gId;
 
-static bool isGhostSquadEvolution(void)
+static bool isLindberghOpenAlGame(void)
 {
-    return gId == GHOST_SQUAD_EVOLUTION_SBNJ;
+    return gId == GHOST_SQUAD_EVOLUTION_SBNJ || gId == TOO_SPICY_SBMV || gId == TOO_SPICY_SBMV_TEST;
 }
 
 int ossDspIsPath(const char *path)
 {
     return (isRawThrillsGame() || isNamcoEs1Game() || isTeamplayGame() || isIgsGame() || isItechGame() || isPaokaiGame() || isGvrGame() ||
-            isGhostSquadEvolution()
+            isLindberghOpenAlGame()
 #ifdef __linux__
             || isByoyoyoGame()
 #endif

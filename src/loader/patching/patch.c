@@ -3433,6 +3433,10 @@ int initPatch()
             // unlock characters
             detourFunction(0x081cbcd2, stubRetOne);
 
+            // Without a save the game writes its own credit settings, over the EEPROM's: free play in them too
+            if (getConfig()->freeplay == 1)
+                patchMemoryFromString(0x086681eb, "01");
+
             // Mesa Patches
             if (GPUVendor != NVIDIA_GPU)
             {
