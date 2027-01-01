@@ -3019,6 +3019,9 @@ int initPatch()
             detourFunction(0x084d4485, amDipswGetData);
             patchMemoryFromString(0x0804edb2, "9090909090"); //__intel_new_proc_init_P
             detourFunction(0x08178e6c, stubRetOne);          // _ZN7am_ctrl18SetNetworkAddrEth0Ejj.
+#if defined(_WIN32) || defined(__MINGW32__)
+            detourFunction(0x08525e9c, bridgeGettid); // gettid: a raw int 0x80, a crash on Windows
+#endif
 
             detourFunction(0x0804e594, gl_XGetProcAddressARB);
             srtvElfShaderPatcher();

@@ -324,6 +324,16 @@ void SymbolResolver::LoadNeededLibrary(const std::string &linuxName)
     {
         targetName = it->second;
         isMapped = true;
+        // The Intel compiler's libraries (SEGA Race TV): the game's own, when
+        // it has them (intelBridge.inc's functions otherwise).
+        if (!strcmp(basename, "libimf.so") || !strcmp(basename, "libirc.so") || !strcmp(basename, "libsvml.so"))
+            for (const auto &searchPath : m_LibrarySearchPaths)
+                if (std::ifstream((searchPath + "\\" + basename).c_str()).good())
+                {
+                    targetName = basename;
+                    isMapped = false;
+                    break;
+                }
         if (targetName == "INTERNAL")
         {
             log_debug("Skipping internal library: %s", linuxName.c_str());

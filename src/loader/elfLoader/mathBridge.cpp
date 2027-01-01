@@ -8,6 +8,8 @@
 #include <cmath>
 #include <fenv.h>
 
+#include "intelBridge.inc"
+
 // The x87 rounding modes: MinGW's FE_* values are glibc's (0, 0x400, 0x800,
 // 0xc00). OpenAL Soft, static in Speed Driver 3, reads and sets them.
 static int bridgeFegetround(void)
@@ -103,6 +105,11 @@ namespace MathBridge
         MAP("sincos", bridge_sincos);
         MAP("nextafterf", bridge_nextafterf);
         MAP("nextafter", bridge_nextafter);
+
+        // after the game's own libirc and libimf
+#define INTEL_FALLBACK(name, func) SymbolResolver::GetInstance().RegisterFallback(name, reinterpret_cast<void *>(func));
+        INTEL_FUNCTIONS(INTEL_FALLBACK)
+#undef INTEL_FALLBACK
     }
 } // namespace MathBridge
 

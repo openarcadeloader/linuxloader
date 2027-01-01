@@ -2,6 +2,7 @@
 // #include <mutex>
 #include "networkBridge.hpp"
 #include "symbolResolver.hpp"
+#include "../config/config.h"
 #include "../log/log.h"
 
 #include <winsock2.h>
@@ -258,6 +259,12 @@ namespace NetworkBridge
     unsigned long bridgeInet_addr(const char *cp)
     {
         // cp = "127.0.0.1";
+        // SEGA Race TV's cabinets (192.168.49.1 to .4): this PC's address, as
+        // patchNetwork.c has it on Linux. The game crashes when its own
+        // address is not in the interface list (raceTvInterface).
+        if (getConfig()->crc32 == SEGA_RACE_TV_SBPF && cp && strncmp(cp, "192.168.49.", 11) == 0 && cp[11] >= '1' &&
+            cp[11] <= '4' && !cp[12])
+            cp = getConfig()->srtvIP[0] ? getConfig()->srtvIP : "127.0.0.1";
         return inet_addr(cp);
     }
 

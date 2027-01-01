@@ -60,6 +60,7 @@
 int bridgeIsSocket(int fd);
 #ifdef _WIN32
 SOCKET bridgeSocketHandle(int fd);
+unsigned long bridgeInet_addr(const char *cp);
 int bridgeSocketFd(SOCKET s);
 #endif
 long bridgeSocketRead(int fd, void *buffer, size_t count);
@@ -1383,6 +1384,45 @@ static int isHostNetworkConfigIoctl(unsigned long int request)
 }
 #endif
 
+#ifdef _WIN32
+// SEGA Race TV looks for its own address (bridgeInet_addr's) among the PC's
+// interfaces, and goes on without its LAN's memory when it is not there
+// (crash at 0x0818578b): one interface with that address, in Linux's i386
+// layout (SIOCGIFCONF, SIOCGIFADDR, SIOCGIFNETMASK). 0 when answered.
+static int raceTvInterface(unsigned long request, void *arg)
+{
+    struct
+    {
+        char name[16];
+        struct sockaddr_in address;
+    } *req = arg;
+    struct
+    {
+        int length;
+        void *list;
+    } *conf = arg;
+
+    if (!arg || (request != 0x8912 && request != 0x8915 && request != 0x891b))
+        return -1;
+    if (request == 0x8912)
+    {
+        if (!conf->list || conf->length < (int)sizeof(*req))
+        {
+            conf->length = 0;
+            return 0;
+        }
+        conf->length = sizeof(*req);
+        req = conf->list;
+        memset(req, 0, sizeof(*req));
+        strcpy(req->name, "eth0");
+    }
+    memset(&req->address, 0, sizeof(req->address));
+    req->address.sin_family = AF_INET;
+    req->address.sin_addr.s_addr = request == 0x891b ? inet_addr("255.255.255.0") : bridgeInet_addr("192.168.49.1");
+    return 0;
+}
+#endif
+
 int sharedIoctl(int fd, unsigned long int request, ...)
 {
     va_list args;
@@ -1459,7 +1499,8 @@ int sharedIoctl(int fd, unsigned long int request, ...)
     // The Namco games' sockets: FIONBIO and FIONREAD are Winsock's. America's
     // Army's link too: it closes it when select() says it is readable and
     // FIONREAD counts nothing.
-    if ((isNamcoEs1Game() || isNamcoN2Game() || gvrHasLink()) && (request == 0x5421 || request == 0x541b) && argp)
+    const bool raceTv = getConfig()->crc32 == SEGA_RACE_TV_SBPF;
+    if ((isNamcoEs1Game() || isNamcoN2Game() || gvrHasLink() || (raceTv && bridgeIsSocket(fd))) && (request == 0x5421 || request == 0x541b) && argp)
     {
         u_long value = request == 0x5421 ? (u_long)*(int *)argp : 0;
         if (ioctlsocket(bridgeSocketHandle(fd), request == 0x5421 ? FIONBIO : FIONREAD, &value) == 0)
@@ -1469,6 +1510,8 @@ int sharedIoctl(int fd, unsigned long int request, ...)
             return 0;
         }
     }
+    if (raceTv && bridgeIsSocket(fd) && raceTvInterface(request, argp) == 0)
+        return 0;
     if (ossDspIsFd(fd))
         return ossDspIoctl(request, argp);
     if (webcamIsFd(fd))
