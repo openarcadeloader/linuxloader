@@ -83,6 +83,8 @@ enum
     JP_IO_COIN1 = 0x14d,
     JP_IO_DIAG = 0x150,
     JP_IO_SERVICE = 0x151,
+    JP_IO_VOL_UP = 0x152,   // -> 0x177, 0x17f (also menu up)
+    JP_IO_VOL_DOWN = 0x153, // -> 0x178, 0x180 (also menu down)
     JP_IO_START0 = 0x154,
     JP_IO_START1 = 0x155,
     JP_IO_GUN0_X = 0x15f,
@@ -143,7 +145,8 @@ static const RtMap jpEvdevMaps[] = {
 };
 
 // ANALOGUE_1/2 and 3/4 are the P1/P2 guns (the cabinet guns report Y from
-// the bottom of the screen), PLAYER_n_BUTTON_1/2 their triggers.
+// the bottom of the screen), PLAYER_n_BUTTON_1/2 their triggers,
+// PLAYER_1_BUTTON_UP/DOWN the volume (the menus' up and down).
 static const RtIoInput jpIoInputs[] = {
     {RT_IO_ANALOG, 0, JP_IO_GUN0_X, ANALOGUE_1},
     {RT_IO_ANALOG_INVERTED, 0, JP_IO_GUN0_Y, ANALOGUE_2},
@@ -158,6 +161,8 @@ static const RtIoInput jpIoInputs[] = {
     {RT_IO_SWITCH, PLAYER_1, JP_IO_SERVICE, BUTTON_SERVICE},
     {RT_IO_SWITCH, PLAYER_2, JP_IO_SERVICE, BUTTON_SERVICE},
     {RT_IO_SWITCH, SYSTEM, JP_IO_DIAG, BUTTON_TEST},
+    {RT_IO_SWITCH, PLAYER_1, JP_IO_VOL_UP, BUTTON_UP},
+    {RT_IO_SWITCH, PLAYER_1, JP_IO_VOL_DOWN, BUTTON_DOWN},
     {RT_IO_COIN, 0, JP_IO_COIN0, 0},
     {RT_IO_COIN, 1, JP_IO_COIN1, 0},
     {RT_IO_END, 0, 0, 0},
