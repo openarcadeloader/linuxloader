@@ -552,6 +552,7 @@ void tcpInputFilterSdl(void)
 {
     static int done;
     void(SDLCALL * setEventEnabled)(Uint32, bool);
+    bool(SDLCALL * setHint)(const char *, const char *);
     HMODULE sdl3;
 
     if (done || !tcpInputEnabled() || !(sdl3 = GetModuleHandleA("SDL3.dll")))
@@ -563,6 +564,14 @@ void tcpInputFilterSdl(void)
         return;
     }
     done = 1;
+    // No joystick found either: a game opening one (Speed Driver, SDL 1.2)
+    // takes it for itself alone (DirectInput's exclusive mode), and the
+    // launcher can no longer play the wheel's force feedback.
+    *(FARPROC *)&setHint = GetProcAddress(sdl3, "SDL_SetHint");
+    static const char *const backends[] = {"SDL_JOYSTICK_DIRECTINPUT", "SDL_JOYSTICK_RAWINPUT", "SDL_JOYSTICK_HIDAPI",
+                                           "SDL_JOYSTICK_WGI", "SDL_JOYSTICK_GAMEINPUT", "SDL_XINPUT_ENABLED"};
+    for (size_t i = 0; setHint && i < sizeof(backends) / sizeof(backends[0]); i++)
+        setHint(backends[i], "0");
     // Keyboard, mouse, joystick, gamepad and touch events, then the pens':
     // the same ones as pollEvents() drops.
     for (Uint32 type = SDL_EVENT_KEY_DOWN; type < SDL_EVENT_CLIPBOARD_UPDATE; type++)
