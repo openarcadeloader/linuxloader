@@ -741,6 +741,9 @@ int initPatch()
                 replaceCallAtAddress(0x082d48ac, compileWithCGC);
                 replaceCallAtAddress(0x082d4b3b, compileWithCGC);
             }
+            // Without a save the game writes its own credit settings, over the EEPROM's: free play in them too
+            if (getConfig()->freeplay == 1)
+                patchMemoryFromString(0x0881b367, "01");
             if (getConfig()->harleyAnalogRemap)
                 originalAmJvspAckAnalogInput = trampolineHook((void *)0x08398737, harleyAnalogRemapHook, 6);
         }

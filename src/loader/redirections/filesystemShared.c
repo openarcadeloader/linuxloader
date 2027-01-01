@@ -24,6 +24,7 @@
 #include "../hardware/lindbergh/eeprom.h"
 #include "../hardware/lindbergh/cardReader.h"
 #include "../hardware/lindbergh/motionBoard.h"
+#include "../hardware/lindbergh/handlebarBoard.h"
 #include "../hardware/lindbergh/touchScreen.h"
 #include "../hardware/lindbergh/driveBoard.h"
 #include "../hardware/lindbergh/rideBoard.h"
@@ -1073,6 +1074,11 @@ ssize_t sharedRead(int fd, void *buf, size_t count)
         return motionboardRead(fd, buf, count);
     }
 
+    if (handlebarBoardIsFd(fd))
+    {
+        return handlebarBoardRead(fd, buf, count);
+    }
+
     if (fd == hooks[SERIAL0] && getConfig()->emulateDriveboard)
     {
         return driveboardRead(fd, buf, count);
@@ -1297,6 +1303,11 @@ ssize_t sharedWrite(int fd, const void *buf, size_t count)
     if (motionboardIsFd(fd))
     {
         return motionboardWrite(fd, buf, count);
+    }
+
+    if (handlebarBoardIsFd(fd))
+    {
+        return handlebarBoardWrite(fd, buf, count);
     }
 
     if (fd == hooks[SERIAL0] && getConfig()->emulateDriveboard)
