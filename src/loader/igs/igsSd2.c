@@ -452,6 +452,10 @@ void igsSd2Install(const IgsGame *game, const char *dir)
     detourFunction(0x083387f0, plxRead);
     detourFunction(0x0811012a, doorbell);
     detourFunction(0x0811013c, commandRead);
+    // The credit settings the PC sends the board at start: bFreePlay, off by
+    // default (its operator menu's, data/storesetup.bin), on whatever they say.
+    if (getConfig()->freeplay == 1)
+        patchMemoryFromString(0x08114c27, "b8010000009090"); // mov eax, 1
     if (!inputFromBoard())
         desktopGamepadEnable();
 }
