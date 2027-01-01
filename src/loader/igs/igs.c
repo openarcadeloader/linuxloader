@@ -1344,6 +1344,20 @@ static void *glProcAddress(const char *name)
 #endif
 }
 
+// Speed Driver 2 gets its framebuffer functions by name: unwrapped, its first
+// return to framebuffer 0 left the offscreen frame for the window, the picture
+// frozen from there on (the game going on, its sound too). The game's own
+// calls only (its code, 0x08048000..0x08410000): the loader's lookups come
+// through the same import and need the driver's functions.
+static void *(*realGetProcAddress)(const unsigned char *);
+
+__attribute__((force_align_arg_pointer)) static void *gameGetProcAddress(const unsigned char *name)
+{
+    uintptr_t caller = (uintptr_t)__builtin_return_address(0);
+    void *wrapper = caller >= 0x08048000 && caller < 0x08410000 ? frameScaleWrapper((const char *)name) : NULL;
+    return wrapper ? wrapper : realGetProcAddress(name);
+}
+
 static void frameScaleInstall(void)
 {
     static const char *const wrapped[] = {"glViewport", "glDrawBuffer", "glReadBuffer", "glGetIntegerv"};
@@ -1355,6 +1369,8 @@ static void frameScaleInstall(void)
         if (wrapper)
             hookExecutableImport(wrapped[i], wrapper);
     }
+    if (current && current->sd2Rom)
+        *(void **)&realGetProcAddress = hookExecutableImport("glXGetProcAddressARB", (void *)gameGetProcAddress);
 }
 
 // The cabinet's commands (Speed Driver: its sound card's mixer set with
