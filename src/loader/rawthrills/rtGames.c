@@ -2960,6 +2960,9 @@ static const RtGame rtGames[] = {
         .haspFeature = 0xffff0000,
         .haspMemoryFileId = 0xfff2,
         .haspAnswers = "hasp",
+        // Read at 0x819f010 by the attract mode (0x805b91d), which shows
+        // "FACTORY SETUP NOT COMPLETED" while it is 0.
+        .haspFactorySetupOffset = 0x39,
         .rootPath = "/pm",
         .stubs = bbhdStubs,
         .resolution = 0x08d2cc00,
