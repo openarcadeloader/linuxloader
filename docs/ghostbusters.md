@@ -82,6 +82,12 @@ restart.
 The first coin slot (`0x14c`) pays for the right player and the second
 (`0x14d`) for the left one, unlike Aliens Armageddon's: `gbIoInputs`.
 
+When a side starts, the game goes straight to a two player game if the other
+side can pay too (`0x8069850`; credits are saved, so old ones count). In free
+play it always could: the "NUMBER OF PLAYERS" page's `auto2Ppicker` set the
+trigger `AUTOPICK_2P` at once. `rtGb.c` drops that trigger in free play only
+(`SetTrigger`, `0x81448d0`): the page waits for 1 or 2 players.
+
 When no recorded dongle memory is present, the synthesized memory starts
 with the factory setup flag at byte `0x39` set to 1. The factory setup menu
 writes that byte and attract mode reads it; leaving it zero causes the

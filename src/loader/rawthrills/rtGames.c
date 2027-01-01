@@ -1298,6 +1298,8 @@ static const RtSymbol gbSymbols[] = {
     {"IrGunAim", 0x0848014a},
     {"IrGunButton", 0x0847fa8e},
     {"NoMountedGuns", 0x0807ce10},
+    {"SetTrigger", 0x081448d0},
+    {"AdjGetValue", 0x081661a0},
     {NULL, 0},
 };
 

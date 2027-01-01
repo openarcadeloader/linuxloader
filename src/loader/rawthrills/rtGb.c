@@ -38,6 +38,21 @@ static int noMountedGuns(void)
     return 1;
 }
 
+// The "NUMBER OF PLAYERS" page (data/programs/nump_sel): its auto2Ppicker
+// sets this trigger as soon as the other side can pay, which free play always
+// can: a player alone got a two player game, player 2's crosshair on the
+// screen (openarcadeloader issue #168). In free play the page waits for the
+// player's choice instead. With coins the game's rule stays.
+static int (*setTriggerOrig)(int scope, const char *name);
+static int (*adjGetValue)(const char *group, const char *name);
+
+static int setTrigger(int scope, const char *name)
+{
+    if (name && !strcmp(name, "AUTOPICK_2P") && adjGetValue("playerCost", "freeplay"))
+        return 0;
+    return setTriggerOrig(scope, name);
+}
+
 static int checkFile(const char *path, void *buffer, int length)
 {
     static const char backup[] = "/pm/g6/ghostb/data/prod/shaders/shader7_sk/vert.gls.bak";
@@ -85,6 +100,11 @@ void rtGbInstall(const RtGame *game)
     *(void **)&ioSetInputRange = rtSymbol("io_set_input_range");
     if (!ioSetInputRange || rtDetour("NoMountedGuns", noMountedGuns) != 0)
         log_error("Ghostbusters: the cabinet's gun calibration could not be left out");
+    *(void **)&adjGetValue = rtSymbol("AdjGetValue");
+    // push ebp; mov esp,ebp; push edi; push esi; push ebx.
+    setTriggerOrig = rtTrampoline("SetTrigger", 6);
+    if (!adjGetValue || !setTriggerOrig || rtDetour("SetTrigger", setTrigger) != 0)
+        log_error("Ghostbusters: free play's choice of 1 or 2 players could not be kept");
     // push ebp; mov esp,ebp; sub $0x1d8,esp (9 whole bytes).
     checkFileOrig = rtTrampoline("CheckFileIntegrity", 9);
     if (!checkFileOrig || rtDetour("CheckFileIntegrity", checkFile) != 0)
