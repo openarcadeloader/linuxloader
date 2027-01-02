@@ -19,6 +19,7 @@
 extern "C" {
 #include "../igs/igs.h"
 #include "../roxor/roxor.h"
+#include <errno.h>
 }
 
 extern std::string g_absoluteElfPath;
@@ -905,7 +906,15 @@ extern "C"
         char winNew[MAX_PATH];
         ConvertPath(winOld, oldpath, MAX_PATH);
         ConvertPath(winNew, newpath, MAX_PATH);
-        return rename(winOld, winNew);
+        if (rename(winOld, winNew) == 0)
+            return 0;
+        // Linux replaces an existing file, Windows' rename() refuses it (Nirin
+        // saves into "<file>.tmp", then renames it over the file).
+        int error = errno;
+        if ((error == EEXIST || error == EACCES) && MoveFileExA(winOld, winNew, MOVEFILE_REPLACE_EXISTING))
+            return 0;
+        errno = error;
+        return -1;
     }
 
     static void CopyStatVer3(const struct _stat64 &src, void *dst_ptr)
