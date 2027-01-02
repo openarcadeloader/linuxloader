@@ -1581,6 +1581,15 @@ int namcoEs1HwAddr(int fd, void *arg, int (*realIoctl)(int, int, void *))
 //   redeclaring it with a size also turns it into a regular varying, which
 //   the vertex shader writes and the fragment shader reads.
 // - "half" as a variable name (Nirin): a reserved word.
+//
+// Nirin flickers under NVIDIA's OpenGL without these two:
+// - The track is drawn in several passes over the same triangles, the map_*
+//   ones placed by ftransform(), the base ones by gl_ModelViewProjectionMatrix
+//   * gl_Vertex: NVIDIA rounds the two differently, a pass then fails the depth
+//   test and whole triangles turn black, others each frame. ftransform() in
+//   all of them.
+// - map_3rd_pass.frag adds the neon lights to a colour never set (its battle
+//   version sets it): set to zero.
 
 // "half", a reserved word in GLSL (Nirin's lighting uses it as a variable):
 // renamed "halF", same length, wherever it is a whole word.
@@ -1624,8 +1633,34 @@ static void insertAfterVersion(char *src, const char *text)
     memcpy(at, text, n);
 }
 
+// Nirin's passes on the same depth, and its neon colour's start (see above).
+static void fixNirinPasses(char *src)
+{
+    static const char product[] = "gl_ModelViewProjectionMatrix * gl_Vertex;";
+    static const char unset[] = "vec4 ret;\n  if( gl_TexCoord[4].w", set[] = " = vec4(0.0)";
+    const size_t name = strlen("vec4 ret");
+    char *p = strstr(src, product);
+
+    // The same length, padded.
+    if (p)
+    {
+        memset(p, ' ', strlen(product));
+        memcpy(p, "ftransform();", strlen("ftransform();"));
+    }
+    if ((p = strstr(src, unset)))
+    {
+        p += name;
+        memmove(p + strlen(set), p, strlen(p) + 1);
+        memcpy(p, set, strlen(set));
+    }
+}
+
 void namcoEs1PatchShader(char *src)
 {
+    const NamcoEs1Game *g = namcoEs1CurrentGame();
+
+    if (g && g->crc32 == NIRIN_ES1)
+        fixNirinPasses(src);
     fixHalf(src);
     if (texCoordIndexed(src))
         insertAfterVersion(src, "varying vec4 gl_TexCoord[gl_MaxTextureCoords];\n");

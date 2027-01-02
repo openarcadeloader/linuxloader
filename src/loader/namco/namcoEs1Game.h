@@ -228,10 +228,6 @@ typedef struct
     // The game's arguments, as the cabinet's boot scripts give them (Gundam:
     // its display mode, "fullscreen xga"), or NULL.
     const char *arguments;
-    // Its picture flickers under NVIDIA's OpenGL (Nirin), not Mesa's: on a
-    // host running NVIDIA's driver it runs on Mesa's zink (Mesa's OpenGL on
-    // the GPU's Vulkan driver). See namcoEs1Launch.c.
-    int mesaOnNvidia;
     // The cabinet's panel from the loader's switches, before each JVS
     // packet's reply (WMMT4: its H-pattern shifter and buttons), or NULL.
     void (*panel)(JVSIO *io);

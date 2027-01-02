@@ -128,7 +128,6 @@ static const NamcoEs1Game games[] = {
         .haspFeature = 0xffff0000, // clHASP::check()
         .dongleSerial = "280911000001",
         .calibration = 0x09126698,
-        .mesaOnNvidia = 1,
         .desktopGamepad = 1,
     },
     {

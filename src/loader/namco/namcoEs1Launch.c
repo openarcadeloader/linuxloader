@@ -4,12 +4,6 @@
 // ld-linux.so.2) as their interpreter, which a PC does not have: the kernel
 // cannot start them. They are run through the host's 32-bit dynamic linker
 // instead ("/lib/ld-linux.so.2 ./a.elf"), which LD_PRELOAD still applies to.
-//
-// Nirin's picture flickers under NVIDIA's OpenGL (the cabinet's 2008 driver
-// aside), on Windows too, where the known fix runs it on Mesa's software
-// renderer. Under Mesa it does not: on a host running NVIDIA's driver, the
-// game gets Mesa's zink, OpenGL on the same GPU through its Vulkan driver,
-// unless the environment already picks an OpenGL vendor.
 
 #include <limits.h>
 #include <stdint.h>
@@ -85,21 +79,6 @@ void namcoEs1PrepareCommand(char *command, size_t size, uint32_t fileCrc32)
 
     if (!g)
         return;
-
-#ifndef _WIN32
-    // (A hybrid laptop's session asks for "nvidia" for every program, as
-    // Batocera's nvidia-prime does: not a choice made for this game. The
-    // offload variables stay, zink's Vulkan goes to the NVIDIA GPU with them.)
-    const char *glxVendor = getenv("__GLX_VENDOR_LIBRARY_NAME");
-    if (g->mesaOnNvidia && access("/proc/driver/nvidia/version", F_OK) == 0 &&
-        (!glxVendor || !*glxVendor || strcmp(glxVendor, "nvidia") == 0))
-    {
-        setenv("__GLX_VENDOR_LIBRARY_NAME", "mesa", 1);
-        setenv("MESA_LOADER_DRIVER_OVERRIDE", "zink", 1);
-        setenv("LIBGL_KOPPER_DRI2", "1", 1);
-        log_info("Namco: NVIDIA driver: OpenGL through Mesa's zink");
-    }
-#endif
 
     snprintf(elfPath, sizeof(elfPath), "%s", command);
     if ((space = strrchr(command, ' ')) && strcmp(space, " -t") == 0)

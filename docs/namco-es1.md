@@ -254,6 +254,11 @@ loops over `gl_TexCoord[2 + loop]` into `if(loop == N)` chains and adds
 `0x6d238b08`) work once the loader's shader fixups (`namcoEs1PatchShader`)
 rename `half` and size `gl_TexCoord` for the `[2 + loop]` index too.
 
+Under NVIDIA's OpenGL the original ones flicker in the races (black triangles
+on the road and the walls): the track's passes mix `ftransform()` and
+`gl_ModelViewProjectionMatrix * gl_Vertex`, which NVIDIA rounds differently.
+The fixups use `ftransform()` in all of them (`fixNirinPasses`), on every GPU.
+
 The V3.51 image is a disk recovery: many files carry an extra suffix
 (`0000.frag.txt`, `*.anm.db`, `*.pickle`...); strip it. Its contents are
 otherwise identical to the usual dump, except that it lacks the six
