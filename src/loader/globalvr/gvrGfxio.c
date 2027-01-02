@@ -18,7 +18,8 @@
 //  CAMERA, MUSIC, COMM  player 1 BUTTON_3, BUTTON_4, BUTTON_5
 //  DOOR    player 1 BUTTON_6, open while held
 //  TEST, SERV  TEST, SERVICE; COIN1, COIN2 the coins
-//  the trackball also from player 1's directions (pads, keys).
+//  the trackball also from player 1's directions (pads, keys), and with TCP
+//  input from the launcher's mouse (its buttons: the profile's gun table).
 
 #include <fcntl.h>
 #include <pthread.h>
@@ -30,6 +31,7 @@
 
 #include "gvr.h"
 #include "../hardware/lindbergh/jvs.h"
+#include "../input/tcpInput.h"
 #include "../input/trackball.h"
 
 #define GFXIO_REPORT_SIZE 4
@@ -134,6 +136,13 @@ ssize_t gvrGfxioRead(void *buf, size_t count)
     usleep(GFXIO_REPORT_US);
 
     trackballTake(&dx, &dy);
+    if (tcpInputEnabled())
+    {
+        int mx, my;
+        tcpInputMouse(&mx, &my);
+        dx += mx;
+        dy += my;
+    }
     // The mouse's motion comes by the video frame: the speed is smoothed
     // over the reports in between.
     speed += ((abs(dx) + abs(dy)) - speed) * 0.25f;

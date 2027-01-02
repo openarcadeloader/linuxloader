@@ -364,6 +364,28 @@ int tcpInputAxis(int player, int axis)
     return v;
 }
 
+void tcpInputMouse(int *dx, int *dy)
+{
+    static int16_t lastX, lastY;
+    static int known;
+    static double restX, restY;
+    int16_t x = (int16_t)tcpInputAxis(0, TCP_RX), y = (int16_t)tcpInputAxis(0, TCP_RY);
+
+    *dx = *dy = 0;
+    if (known)
+    {
+        restX += (int16_t)(x - lastX) * 1920.0 / 65536.0;
+        restY += (int16_t)(y - lastY) * 1080.0 / 65536.0;
+        *dx = (int)restX;
+        *dy = (int)restY;
+        restX -= *dx;
+        restY -= *dy;
+    }
+    lastX = x;
+    lastY = y;
+    known = 1;
+}
+
 int tcpInputPointer(float *x, float *y, unsigned int *pressed)
 {
     int have;

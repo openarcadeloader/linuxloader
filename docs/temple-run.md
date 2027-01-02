@@ -82,6 +82,10 @@ swapped and left-right reversed for the turned picture
 `SDL_JOYSTICK_HIDAPI=0`: SDL3's HIDAPI drivers blocked in libusb when a pad
 came or went.
 
+From the arcade launcher (TCP input) the mouse's own SDL events are dropped: the
+launcher's mouse or trackball (player 1's rx / ry) is added to the game's motion,
+turned with the picture as the stick is.
+
 In window mode (`"fullscreen" = 0`) the game draws upright itself, 768x1366:
 the runner leaves a portrait frame alone.
 
@@ -105,7 +109,8 @@ the bezel option off. The pads come through SDL
 
 ## Known issues
 
-- No evdev input (the keyboard, the mouse and the SDL gamepads only).
+- No evdev input (the keyboard, the mouse and the SDL gamepads only; from the
+  arcade launcher, its input: below).
 - Three sound effects are missing from the dump (`ui_endmod`, `pupyay`,
   `checkpoint`).
 

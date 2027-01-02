@@ -85,6 +85,11 @@ int tcpInputStart(int board);
 // The latest frame: a player's (0..3) buttons and axes.
 uint32_t tcpInputButtons(int player);
 int tcpInputAxis(int player, int axis);
+// The trackball games' mouse: the launcher's pointer on player 1's rx / ry (the
+// profile's gun table, input.mouse_wrap: the position wraps at the screen's
+// edges). Its moves since the last call, a count per pixel of its 1920x1080
+// screen; one reader.
+void tcpInputMouse(int *dx, int *dy);
 
 // The desktop systems' input state (desktopInputState(), with
 // desktopKeyboardState()): a copy, the caller may change it.

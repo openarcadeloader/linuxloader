@@ -30,5 +30,5 @@ libnvidia-tls.so.1, the cabinet's NVIDIA driver, links to libkswapapi.so (Hummer
 them, none of their functions called); libncurses.so.5, a link to libncursesw.so.5 (Ghost Squad
 Evolution names it, none of its functions called); the 64-bit ones (libs/linux_x64/ll-deps/fallback).
 
-The Windows build has PhysX, Theora, libcsv, OpenSSL 1.0.1, libcaca, libslang, libncursesw and
-libtinfo in libs/win32/ll-deps.
+The Windows build has PhysX, Theora, libcsv, OpenSSL 1.0.1, libcaca, libslang, libncursesw,
+libtinfo and libpng15 in libs/win32/ll-deps.

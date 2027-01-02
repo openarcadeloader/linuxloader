@@ -572,6 +572,10 @@ SHIM static int fbsdPollEvent(uint8_t *event)
     for (;;)
     {
         got = pollEvent(event);
+        // (4 to 6, the mouse's: with the launcher's input its moves come from
+        // the launcher, fbsdCoastal.c)
+        if (got && event && event[0] >= 4 && event[0] <= 6 && tcpInputEnabled() && !fbsdCioIsOpen())
+            continue;
         if (!got || !event || (event[0] != 2 && event[0] != 3))
             return got;
         // the launcher's input (tcpInput.h): no key but the board's own

@@ -347,6 +347,18 @@ static void trackball(int x, int y)
     delta[1] += dy;
 }
 
+// TCP input: the launcher's mouse (a real trackball), its moves added as they
+// come, turned as the stick's.
+static void launcherMouse(void)
+{
+    int32_t *delta = (int32_t *)(uintptr_t)MOUSE_DELTA;
+    int dx, dy;
+
+    tcpInputMouse(&dx, &dy);
+    delta[0] += dy;
+    delta[1] -= dx;
+}
+
 // The host's controls, as the board's events: the arrows (and WASD) the
 // level switches, Return / 1 start, F2 the menu, 5 a coin; the gamepads'
 // X / A (up / down), Start, R3, Back (a coin and down), their left stick
@@ -390,6 +402,8 @@ static void pollInputs(void)
     // (the axes swapped and its left-right reversed: the game's trackball
     // turns with its picture)
     trackball(sdl2.loaded > 0 ? sdl2.stickY : 0, sdl2.loaded > 0 ? -sdl2.stickX : 0);
+    if (tcpInputEnabled())
+        launcherMouse();
     for (int bit = 0; bit < 4; bit++)
         if ((now ^ levels) & (1 << bit))
             event((uint8_t)((now & (1 << bit) ? 0x4c : 0x6c) + bit));

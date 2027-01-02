@@ -574,28 +574,13 @@ static void updateTrackball(void)
     trackballTake(&dx, &dy);
     dx += (int)stickCounts(SDL_GAMEPAD_AXIS_LEFTX, &rest[0]);
     dy += (int)stickCounts(SDL_GAMEPAD_AXIS_LEFTY, &rest[1]);
-    // TCP input: the mouse is the launcher's pointer on player 1's rx / ry
-    // (the profile's gun table, the position wrapping at the screen's edges):
-    // its moves, a count per pixel of its 1920x1080 screen
+    // TCP input: the launcher's mouse
     if (tcpInputEnabled())
     {
-        static int16_t lastX, lastY;
-        static int known;
-        static double mouseRest[2];
-        int16_t x = (int16_t)tcpInputAxis(0, TCP_RX), y = (int16_t)tcpInputAxis(0, TCP_RY);
-        if (known)
-        {
-            mouseRest[0] += (int16_t)(x - lastX) * 1920.0 / 65536.0;
-            mouseRest[1] += (int16_t)(y - lastY) * 1080.0 / 65536.0;
-            int mx = (int)mouseRest[0], my = (int)mouseRest[1];
-            mouseRest[0] -= mx;
-            mouseRest[1] -= my;
-            dx += mx;
-            dy += my;
-        }
-        lastX = x;
-        lastY = y;
-        known = 1;
+        int mx, my;
+        tcpInputMouse(&mx, &my);
+        dx += mx;
+        dy += my;
     }
     boardSwitches[jammaGame->jammaTrackballX] += (uint32_t)dx;
     boardSwitches[jammaGame->jammaTrackballY] += (uint32_t)dy;
