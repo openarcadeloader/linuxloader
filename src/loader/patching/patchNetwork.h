@@ -7,6 +7,7 @@
 #endif
 
 void hummerSetIPs(size_t firstAddress);
+const char *harleyCabinetAddress(const char *cp);
 int rtunedGetCabs();
 void rtunedGetLinkIdandCabs();
 void rtunedSetIPs();

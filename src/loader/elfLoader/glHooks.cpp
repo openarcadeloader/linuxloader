@@ -1803,28 +1803,64 @@ extern "C" void __attribute__((cdecl)) wrap_glProgramParameters4fvNV(GLenum targ
         glad_glProgramParameters4fvNV(target, index, count, v);
 }
 
+// NV_occlusion_query, missing on AMD and Intel: ARB_occlusion_query's, the
+// same queries with the same values (as gl_XGetProcAddressARB's on Linux).
+// Harley-Davidson deletes its own when it leaves for the test menu.
 extern "C" void __attribute__((cdecl)) wrap_glGenOcclusionQueriesNV(GLsizei n, GLuint *ids)
 {
     if (glad_glGenOcclusionQueriesNV)
         glad_glGenOcclusionQueriesNV(n, ids);
+    else if (glad_glGenQueriesARB)
+        glad_glGenQueriesARB(n, ids);
+}
+
+extern "C" void __attribute__((cdecl)) wrap_glDeleteOcclusionQueriesNV(GLsizei n, const GLuint *ids)
+{
+    if (glad_glDeleteOcclusionQueriesNV)
+        glad_glDeleteOcclusionQueriesNV(n, ids);
+    else if (glad_glDeleteQueriesARB)
+        glad_glDeleteQueriesARB(n, ids);
+}
+
+extern "C" GLboolean __attribute__((cdecl)) wrap_glIsOcclusionQueryNV(GLuint id)
+{
+    if (glad_glIsOcclusionQueryNV)
+        return glad_glIsOcclusionQueryNV(id);
+    else if (glad_glIsQueryARB)
+        return glad_glIsQueryARB(id);
+    return GL_FALSE;
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glBeginOcclusionQueryNV(GLuint id)
 {
     if (glad_glBeginOcclusionQueryNV)
         glad_glBeginOcclusionQueryNV(id);
+    else if (glad_glBeginQueryARB)
+        glad_glBeginQueryARB(GL_SAMPLES_PASSED_ARB, id);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glEndOcclusionQueryNV()
 {
     if (glad_glEndOcclusionQueryNV)
         glad_glEndOcclusionQueryNV();
+    else if (glad_glEndQueryARB)
+        glad_glEndQueryARB(GL_SAMPLES_PASSED_ARB);
+}
+
+extern "C" void __attribute__((cdecl)) wrap_glGetOcclusionQueryivNV(GLuint id, GLenum pname, GLint *params)
+{
+    if (glad_glGetOcclusionQueryivNV)
+        glad_glGetOcclusionQueryivNV(id, pname, params);
+    else if (glad_glGetQueryObjectivARB)
+        glad_glGetQueryObjectivARB(id, pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glGetOcclusionQueryuivNV(GLuint id, GLenum pname, GLuint *params)
 {
     if (glad_glGetOcclusionQueryuivNV)
         glad_glGetOcclusionQueryuivNV(id, pname, params);
+    else if (glad_glGetQueryObjectuivARB)
+        glad_glGetQueryObjectuivARB(id, pname, params);
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glProgramEnvParameters4fvEXT(GLenum target, GLuint index, GLsizei count, const GLfloat *params)
@@ -2814,6 +2850,10 @@ void *GLHooks_RealGlProc(const char *procName)
         return (void *)&wrap_glEnd;
     if (strcmp(procName, "glEndList") == 0)
         return (void *)&wrap_glEndList;
+    if (strcmp(procName, "glDeleteOcclusionQueriesNV") == 0)
+        return (void *)&wrap_glDeleteOcclusionQueriesNV;
+    if (strcmp(procName, "glIsOcclusionQueryNV") == 0)
+        return (void *)&wrap_glIsOcclusionQueryNV;
     if (strcmp(procName, "glEndOcclusionQueryNV") == 0)
         return (void *)&wrap_glEndOcclusionQueryNV;
     if (strcmp(procName, "glEndQuery") == 0)
@@ -2900,6 +2940,8 @@ void *GLHooks_RealGlProc(const char *procName)
         return (void *)&wrap_glGetMaterialfv;
     if (strcmp(procName, "glGetObjectParameterivARB") == 0)
         return (void *)&wrap_glGetObjectParameterivARB;
+    if (strcmp(procName, "glGetOcclusionQueryivNV") == 0)
+        return (void *)&wrap_glGetOcclusionQueryivNV;
     if (strcmp(procName, "glGetOcclusionQueryuivNV") == 0)
         return (void *)&wrap_glGetOcclusionQueryuivNV;
     if (strcmp(procName, "glGetProgramEnvParameterfvARB") == 0)
@@ -3566,6 +3608,10 @@ void *GLHooks_GetProcAddress(const char *procName)
         return (void *)&wrap_glEnd;
     if (strcmp(procName, "glEndList") == 0)
         return (void *)&wrap_glEndList;
+    if (strcmp(procName, "glDeleteOcclusionQueriesNV") == 0)
+        return (void *)&wrap_glDeleteOcclusionQueriesNV;
+    if (strcmp(procName, "glIsOcclusionQueryNV") == 0)
+        return (void *)&wrap_glIsOcclusionQueryNV;
     if (strcmp(procName, "glEndOcclusionQueryNV") == 0)
         return (void *)&wrap_glEndOcclusionQueryNV;
     if (strcmp(procName, "glEndQueryARB") == 0)
@@ -3644,6 +3690,8 @@ void *GLHooks_GetProcAddress(const char *procName)
         return (void *)&wrap_glGetMaterialfv;
     if (strcmp(procName, "glGetObjectParameterivARB") == 0)
         return (void *)&wrap_glGetObjectParameterivARB;
+    if (strcmp(procName, "glGetOcclusionQueryivNV") == 0)
+        return (void *)&wrap_glGetOcclusionQueryivNV;
     if (strcmp(procName, "glGetOcclusionQueryuivNV") == 0)
         return (void *)&wrap_glGetOcclusionQueryuivNV;
     if (strcmp(procName, "glGetProgramInfoLog") == 0)

@@ -307,43 +307,31 @@ int rtunedBind(int sockfd, const struct sockaddr *addr, socklen_t addrlen)
     return bind(sockfd, addr, addrlen);
 }
 
+// Harley-Davidson's cabinets 1 to 4 (192.168.1.1 to .20, four by network
+// group): [Network] IP_CAB1 to 4, or this PC for the first one. Each cabinet
+// also connects to its own address, a lone one too, and its network check at
+// boot only ends once it got through: for ever on a PC with another address.
+const char *harleyCabinetAddress(const char *cp)
+{
+    const char *cabinets[] = {getConfig()->IpCab1, getConfig()->IpCab2, getConfig()->IpCab3, getConfig()->IpCab4};
+    if (!getConfig()->enableNetworkPatches)
+        return "127.0.0.1";
+    int host = strncmp(cp, "192.168.1.", 10) == 0 ? atoi(cp + 10) : 0;
+    if (host < 1 || host > 20)
+        return cp;
+    const char *ip = cabinets[(host - 1) % 4];
+    if (ip[0])
+        return ip;
+    return (host - 1) % 4 == 0 ? "127.0.0.1" : cp;
+}
+
 #ifdef __linux__
 int inet_aton(const char *cp, struct in_addr *inp)
 {
     int (*_inet_aton)(const char *cp, struct in_addr *inp) = dlsym(RTLD_NEXT, "inet_aton");
 
     if (gId == HARLEY_DAVIDSON_SBRG)
-    {
-        if (getConfig()->enableNetworkPatches)
-        {
-            if ((strcmp(cp, "192.168.1.1") == 0 || strcmp(cp, "192.168.1.5") == 0 || strcmp(cp, "192.168.1.9") == 0))
-            {
-                if (strcmp(getConfig()->IpCab1, "") != 0)
-                    return _inet_aton(getConfig()->IpCab1, inp);
-                else
-                    return _inet_aton("127.0.0.1", inp);
-            }
-            if ((strcmp(cp, "192.168.1.2") == 0 || strcmp(cp, "192.168.1.7") == 0 || strcmp(cp, "192.168.1.10") == 0) &&
-                strcmp(getConfig()->IpCab2, "") != 0)
-            {
-                return _inet_aton(getConfig()->IpCab2, inp);
-            }
-            if ((strcmp(cp, "192.168.1.3") == 0 || strcmp(cp, "192.168.1.7") == 0 || strcmp(cp, "192.168.1.11") == 0) &&
-                strcmp(getConfig()->IpCab3, "") != 0)
-            {
-                return _inet_aton(getConfig()->IpCab4, inp);
-            }
-            if ((strcmp(cp, "192.168.1.4") == 0 || strcmp(cp, "192.168.1.8") == 0 || strcmp(cp, "192.168.1.12") == 0) &&
-                strcmp(getConfig()->IpCab4, "") != 0)
-            {
-                return _inet_aton(getConfig()->IpCab4, inp);
-            }
-        }
-        else
-        {
-            return _inet_aton("127.0.0.1", inp);
-        }
-    }
+        cp = harleyCabinetAddress(cp);
     return _inet_aton(cp, inp);
 }
 

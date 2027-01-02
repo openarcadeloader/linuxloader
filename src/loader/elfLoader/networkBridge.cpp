@@ -5,6 +5,9 @@
 #include "../config/config.h"
 #include "../log/log.h"
 
+// (patching/patchNetwork.c)
+extern "C" const char *harleyCabinetAddress(const char *cp);
+
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
@@ -270,6 +273,8 @@ namespace NetworkBridge
 
     int bridgeInet_aton(const char *cp, struct in_addr *inp)
     {
+        if (getConfig()->crc32 == HARLEY_DAVIDSON_SBRG)
+            cp = harleyCabinetAddress(cp);
         unsigned long addr = bridgeInet_addr(cp);
         if (addr == INADDR_NONE && strcmp(cp, "255.255.255.255") != 0)
             return 0;
