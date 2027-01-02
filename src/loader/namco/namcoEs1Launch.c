@@ -87,7 +87,12 @@ void namcoEs1PrepareCommand(char *command, size_t size, uint32_t fileCrc32)
         return;
 
 #ifndef _WIN32
-    if (g->mesaOnNvidia && access("/proc/driver/nvidia/version", F_OK) == 0 && !getenv("__GLX_VENDOR_LIBRARY_NAME"))
+    // (A hybrid laptop's session asks for "nvidia" for every program, as
+    // Batocera's nvidia-prime does: not a choice made for this game. The
+    // offload variables stay, zink's Vulkan goes to the NVIDIA GPU with them.)
+    const char *glxVendor = getenv("__GLX_VENDOR_LIBRARY_NAME");
+    if (g->mesaOnNvidia && access("/proc/driver/nvidia/version", F_OK) == 0 &&
+        (!glxVendor || !*glxVendor || strcmp(glxVendor, "nvidia") == 0))
     {
         setenv("__GLX_VENDOR_LIBRARY_NAME", "mesa", 1);
         setenv("MESA_LOADER_DRIVER_OVERRIDE", "zink", 1);
