@@ -1269,6 +1269,46 @@ int igsLoading(void)
     return current && current->loadingEnds && !loadingDone;
 }
 
+// The Ogre games' frame on its way to the window: framebuffer 0 is the
+// window's again.
+static int presenting;
+
+unsigned int igsWindowFramebuffer(void)
+{
+    return presenting || !igsWindowSmaller() ? 0 : frameScaleFramebuffer();
+}
+
+#ifndef _WIN32
+// The game's (its Ogre's) glBindFramebuffer, got by name: framebuffer 0 is the
+// offscreen one while there is one (on Windows glHooks.cpp's do it).
+static void (*driverBindFramebuffer)(GLenum, GLuint), (*driverBindFramebufferEXT)(GLenum, GLuint);
+
+static void ogreBindFramebuffer(GLenum target, GLuint framebuffer)
+{
+    driverBindFramebuffer(target, framebuffer ? framebuffer : igsWindowFramebuffer());
+}
+
+static void ogreBindFramebufferEXT(GLenum target, GLuint framebuffer)
+{
+    driverBindFramebufferEXT(target, framebuffer ? framebuffer : igsWindowFramebuffer());
+}
+
+static void *ogreProcAddress(const char *name)
+{
+    if (!strcmp(name, "glBindFramebuffer"))
+    {
+        *(void **)&driverBindFramebuffer = glXGetProcAddressReal((const unsigned char *)name);
+        return driverBindFramebuffer ? (void *)ogreBindFramebuffer : NULL;
+    }
+    if (!strcmp(name, "glBindFramebufferEXT"))
+    {
+        *(void **)&driverBindFramebufferEXT = glXGetProcAddressReal((const unsigned char *)name);
+        return driverBindFramebufferEXT ? (void *)ogreBindFramebufferEXT : NULL;
+    }
+    return NULL;
+}
+#endif
+
 void igsBeforeSwap(void)
 {
 #ifdef _WIN32
@@ -1287,10 +1327,20 @@ void igsBeforeSwap(void)
         loadGl();
         igsBinderDraw(); // the card binder, in the game's frame (before its stretching)
     }
-    if (current && (current->a36Rom || current->sr1Rom) && current->frameWidth)
-        stretchFrame();
     if (current && (current->a36Rom || current->sr1Rom))
+    {
+        // (a window too small for the frame: frameDone scales the offscreen one)
+        if (current->frameWidth && igsWindowSmaller())
+        {
+            loadGl();
+            igsWindowSize(&screenWidth, &screenHeight);
+        }
+        else if (current->frameWidth)
+            stretchFrame();
+        presenting = 1;
         frameDone();
+        presenting = 0;
+    }
 }
 
 static void (*realSdlSwapBuffers)(void);
@@ -1356,6 +1406,17 @@ __attribute__((force_align_arg_pointer)) static void *gameGetProcAddress(const u
     uintptr_t caller = (uintptr_t)__builtin_return_address(0);
     void *wrapper = caller >= 0x08048000 && caller < 0x08410000 ? frameScaleWrapper((const char *)name) : NULL;
     return wrapper ? wrapper : realGetProcAddress(name);
+}
+
+static void ogreWindowInstall(void)
+{
+    igsWindowAttributesInstall(current->frameWidth, current->frameHeight, getConfig()->fullscreen);
+    // (used when the window is smaller than the frame only)
+    frameScaleInit(glProcAddress, getConfig()->keepAspectRatio);
+    frameScaleSetFrame(current->frameWidth, current->frameHeight, NULL);
+#ifndef _WIN32
+    glxProcAddressFilter = ogreProcAddress;
+#endif
 }
 
 static void frameScaleInstall(void)
@@ -1820,7 +1881,7 @@ int igsInit(void)
         ogreLogInstall();
 #ifndef _WIN32
         // (on Windows the window is the loader's: Ogre follows its size)
-        igsWindowAttributesInstall(current->frameWidth, current->frameHeight, getConfig()->fullscreen);
+        ogreWindowInstall();
 #endif
         return 0;
     }
@@ -1942,7 +2003,7 @@ int igsInit(void)
         if (current->ogreKeepArchives && !hookExecutableImport("_ZN4Ogre14ArchiveManager6unloadERKSs", (void *)ogreKeepArchive))
             log_error("IGS: no ArchiveManager::unload import");
         if (current->frameWidth)
-            igsWindowAttributesInstall(current->frameWidth, current->frameHeight, getConfig()->fullscreen);
+            ogreWindowInstall();
         return 0;
     }
 

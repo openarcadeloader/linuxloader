@@ -23,6 +23,11 @@ void frameScaleInit(void *(*getProcAddress)(const char *), int keepAspect);
 // needs.
 void *frameScaleWrapper(const char *name);
 
+// While scaling, the offscreen framebuffer standing in for the window's
+// (framebuffer 0), for a game whose GL entry points are not replaced by
+// frameScaleWrapper()'s; else 0.
+unsigned int frameScaleFramebuffer(void);
+
 // Right before the swap, with the context current: when scaling, draws the
 // frame into the window's back buffer (and the border around the picture,
 // if enabled).  x, y, width x height is the part of the drawable the window

@@ -33,6 +33,12 @@ int igsScreenSize(int *width, int *height);
 // game (XGetWindowAttributes), and its real size (0: as the game sees it).
 void igsWindowAttributesInstall(int width, int height, int fullScreen);
 int igsWindowSize(int *width, int *height);
+// 1: that window is smaller than the game's frame (a 640x480 or 1024x768
+// screen): the frame does not fit in it, it is drawn offscreen.
+int igsWindowSmaller(void);
+// What the game's framebuffer 0 (its window's) is then: the offscreen one's
+// name; 0, the window's own.
+unsigned int igsWindowFramebuffer(void);
 
 // The frames the game has shown (its buffer swaps).
 unsigned int igsFrames(void);

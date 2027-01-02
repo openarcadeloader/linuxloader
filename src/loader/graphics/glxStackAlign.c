@@ -155,16 +155,24 @@ void *glXGetProcAddressReal(const unsigned char *procName)
     return real ? real(procName) : NULL;
 }
 
+void *(*glxProcAddressFilter)(const char *name);
+
 /* The pointers handed back are called straight out of the game's frame too,
  * so they go out behind the same trampoline gl_XGetProcAddressARB uses. */
+static void *procAddress(const unsigned char *procName)
+{
+    void *own = glxProcAddressFilter && procName ? glxProcAddressFilter((const char *)procName) : NULL;
+    return glRealignWrap(own ? own : glXGetProcAddressReal(procName));
+}
+
 REALIGN void *glXGetProcAddressARB(const unsigned char *procName)
 {
-    return glRealignWrap(glXGetProcAddressReal(procName));
+    return procAddress(procName);
 }
 
 REALIGN void *glXGetProcAddress(const unsigned char *procName)
 {
-    return glRealignWrap(glXGetProcAddressReal(procName));
+    return procAddress(procName);
 }
 
 REALIGN void glXWaitX(void)

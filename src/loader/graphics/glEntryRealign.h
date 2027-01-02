@@ -15,4 +15,8 @@ void *glRealignWrap(void *fn);
  *   driver's unwrapped entry point must call this instead.
  */
 void *glXGetProcAddressReal(const unsigned char *procName);
+
+/* A system's own functions for the names the game asks glXGetProcAddressARB
+ * (and the loader's loads through it), NULL: none (for a name: the driver's). */
+extern void *(*glxProcAddressFilter)(const char *name);
 #endif

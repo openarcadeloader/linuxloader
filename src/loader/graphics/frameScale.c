@@ -225,6 +225,11 @@ void *frameScaleWrapper(const char *name)
     return NULL;
 }
 
+unsigned int frameScaleFramebuffer(void)
+{
+    return active ? gameFramebuffer : 0;
+}
+
 static GLuint framebufferWith(GLuint color, GLuint depthStencil)
 {
     GLuint framebuffer;
@@ -364,7 +369,11 @@ static void drawQuads(GLuint source, const FrameQuad *quads, int count)
     if (glad_glActiveTexture)
     {
         glad_glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
-        for (int unit = 3; unit >= 0; unit--)
+        // (all of them: Power Truck leaves one above the fourth on, the quad
+        // came out black)
+        GLint units = 4;
+        glad_glGetIntegerv(GL_MAX_TEXTURE_UNITS, &units);
+        for (int unit = (units > 0 ? units : 4) - 1; unit >= 0; unit--)
         {
             glad_glActiveTexture(GL_TEXTURE0 + unit);
             glad_glDisable(GL_TEXTURE_2D);

@@ -683,6 +683,8 @@ extern "C" void __attribute__((cdecl)) wrap_glGenFramebuffersEXT(GLsizei n, GLui
 }
 
 extern "C" int blitRedirectDefaultFramebuffer(unsigned int target, unsigned int framebuffer);
+// (IGS's Ogre games on a screen smaller than their frame: drawn offscreen)
+extern "C" unsigned int igsWindowFramebuffer(void);
 
 extern "C" void __attribute__((cdecl)) wrap_glBindFramebufferEXT(GLenum target, GLuint framebuffer)
 {
@@ -691,7 +693,7 @@ extern "C" void __attribute__((cdecl)) wrap_glBindFramebufferEXT(GLenum target, 
         return;
 
     if (glad_glBindFramebufferEXT)
-        glad_glBindFramebufferEXT(target, framebuffer);
+        glad_glBindFramebufferEXT(target, framebuffer ? framebuffer : igsWindowFramebuffer());
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glFramebufferTexture2DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture,
@@ -841,7 +843,7 @@ extern "C" void __attribute__((cdecl)) wrap_glGenFramebuffers(GLsizei n, GLuint 
 extern "C" void __attribute__((cdecl)) wrap_glBindFramebuffer(GLenum target, GLuint framebuffer)
 {
     if (glad_glBindFramebuffer)
-        glad_glBindFramebuffer(target, framebuffer);
+        glad_glBindFramebuffer(target, framebuffer ? framebuffer : igsWindowFramebuffer());
 }
 
 extern "C" void __attribute__((cdecl)) wrap_glFramebufferTexture2D(GLenum target, GLenum attachment, GLenum textarget, GLuint texture,

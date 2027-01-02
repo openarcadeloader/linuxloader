@@ -40,6 +40,8 @@
 
 #include "igsBinder.h"
 
+extern "C" unsigned int igsWindowFramebuffer(void); // (igs.h)
+
 // The library links without the C runtime's start files (-nostdlib): its
 // C++ globals' destructors are registered against this.
 #ifndef _WIN32
@@ -907,7 +909,7 @@ extern "C" void igsBinderDraw(void)
     glDisable(GL_FRAGMENT_PROGRAM_ARB);
     GLint oldFb = 0;
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &oldFb);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, igsWindowFramebuffer()); // (the game's frame)
     ImGui_ImplOpenGL3_NewFrame();
     ImGui::NewFrame();
     ImGui::PushFont(font, FONT);

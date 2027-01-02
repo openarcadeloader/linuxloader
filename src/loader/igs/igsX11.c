@@ -51,13 +51,33 @@ int igsScreenSize(int *width, int *height)
 // window full screen). Ogre would follow the window, and Scaleform's menus
 // keep their layout of the cabinet's size: the game draws at that size, in
 // the window's bottom left, which igs.c stretches to the window at each swap.
-static int frameWidth, frameHeight, windowWidth, windowHeight;
+// A window smaller than that (a small screen) cannot hold the frame: the game
+// still sees the cabinet's size, and draws offscreen (igsWindowFramebuffer).
+static int frameWidth, frameHeight, windowWidth, windowHeight, frameFullScreen;
+
+// The loader's own window of a size smaller than the frame's (not one of the
+// small ones Ogre makes to look at the driver).
+static int smallWindow(int width, int height)
+{
+#ifdef _WIN32
+    return width > 0 && height > 0; // (always the loader's window)
+#else
+    static int screenWidth, screenHeight;
+
+    if (!frameFullScreen)
+        return 0;
+    if (!screenWidth && !igsScreenSize(&screenWidth, &screenHeight))
+        return 0;
+    return width == screenWidth && height == screenHeight;
+#endif
+}
 
 static void windowAttributes(unsigned long window, void *attributes)
 {
     XWindowAttributes *attr = attributes;
 
-    if (window != attr->root && attr->width >= frameWidth && attr->height >= frameHeight)
+    if (window != attr->root &&
+        ((attr->width >= frameWidth && attr->height >= frameHeight) || smallWindow(attr->width, attr->height)))
     {
         windowWidth = attr->width;
         windowHeight = attr->height;
@@ -76,8 +96,7 @@ static int createWindow(int *x, int *y, unsigned int *width, unsigned int *heigh
 {
     int screenWidth, screenHeight;
 
-    if ((int)*width != frameWidth || (int)*height != frameHeight || !igsScreenSize(&screenWidth, &screenHeight) ||
-        screenWidth < frameWidth || screenHeight < frameHeight)
+    if ((int)*width != frameWidth || (int)*height != frameHeight || !igsScreenSize(&screenWidth, &screenHeight))
         return 0;
     printf("IGS: %ux%u window asked, full screen at %dx%d\n", *width, *height, screenWidth, screenHeight);
     *x = *y = 0;
@@ -91,12 +110,11 @@ void igsWindowAttributesInstall(int width, int height, int fullScreen)
 {
     frameWidth = width;
     frameHeight = height;
+    frameFullScreen = fullScreen;
     x11WindowAttributesFilter = windowAttributes;
 #ifndef _WIN32
     if (fullScreen)
         x11CreateWindowFilter = createWindow;
-#else
-    (void)fullScreen;
 #endif
 }
 
@@ -107,4 +125,9 @@ int igsWindowSize(int *width, int *height)
     *width = windowWidth;
     *height = windowHeight;
     return windowWidth > 0;
+}
+
+int igsWindowSmaller(void)
+{
+    return windowWidth > 0 && (windowWidth < frameWidth || windowHeight < frameHeight);
 }
