@@ -144,6 +144,7 @@ namespace LibcBridge
         MAP("fprintf", bridgeFprintf);
         MAP("sprintf", bridgeSprintf);
         MAP("snprintf", bridgeSnprintf);
+        MAP("gcvt", bridgeGcvt);
         MAP("vprintf", bridgeVprintf);
         MAP("vfprintf", bridgeVfprintf);
         MAP("vsprintf", bridgeVsprintf);
@@ -964,6 +965,19 @@ namespace LibcBridge
         int ret = ::vsprintf(buffer, format, args);
         va_end(args);
         return ret;
+    }
+
+    // glibc's gcvt: "%.*g" with at most 17 digits and a two digit exponent
+    // (Windows' _gcvt leaves a trailing point, its old C library writes e-005:
+    // longer than the callers' buffers expect).
+    char *bridgeGcvt(double value, int digits, char *buffer)
+    {
+        char text[64];
+        snprintf(text, sizeof(text), "%.*g", digits > 17 ? 17 : digits, value);
+        char *exponent = strchr(text, 'e');
+        if (exponent && strlen(exponent) == 5 && exponent[2] == '0')
+            memmove(exponent + 2, exponent + 3, 3);
+        return strcpy(buffer, text);
     }
 
     int bridgeSnprintf(char *buffer, size_t count, const char *format, ...)

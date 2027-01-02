@@ -67,6 +67,7 @@ namespace LibcBridge
     int bridgeFprintf(void *stream, const char *format, ...);
     int bridgeSprintf(char *buffer, const char *format, ...);
     int bridgeSnprintf(char *buffer, size_t count, const char *format, ...);
+    char *bridgeGcvt(double value, int digits, char *buffer);
     int bridgeVprintf(const char *format, va_list args);
     int bridgeVfprintf(void *stream, const char *format, va_list args);
     int bridgeVsprintf(char *buffer, const char *format, va_list args);
