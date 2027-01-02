@@ -56,6 +56,7 @@
 extern "C" int emuSemTrywait(void *sem);
 extern "C" int isTeamplayGame(void);
 extern "C" int isNamcoEs1Game(void);
+extern "C" int isNamcoN2Game(void);
 extern "C" int namcoEs1DropCommand(const char *command);
 extern "C" const char *namcoEs1CommandOutput(const char *command);
 
@@ -2503,16 +2504,25 @@ namespace RtBridge
         return -1;
     }
 
-    // The program break (WMMT3 measures its memory with sbrk): a 64 MiB
-    // region of its own, committed as it grows.
+    // The program break: a region of its own, committed as it grows. 64 MiB,
+    // but the Wangan games take all their memory from sbrk (Alchemy's arenas)
+    // and never try mmap: a model that no longer fits is a null pointer, a
+    // crash at the first 3D demo. They get 1 GiB (a smaller one if the
+    // address space has no such hole); only what is used is committed.
     static char *breakBase, *breakEnd;
-    static const size_t BREAK_SIZE = 64u << 20;
+    static size_t breakSize;
 
     static int breakInit(void)
     {
         if (!breakBase)
         {
-            breakBase = (char *)VirtualAlloc(NULL, BREAK_SIZE, MEM_RESERVE, PAGE_READWRITE);
+            const size_t least = 64u << 20;
+            for (breakSize = isNamcoN2Game() ? 1024u << 20 : least; breakSize >= least; breakSize /= 2)
+            {
+                breakBase = (char *)VirtualAlloc(NULL, breakSize, MEM_RESERVE, PAGE_READWRITE);
+                if (breakBase)
+                    break;
+            }
             breakEnd = breakBase;
         }
         return breakBase != NULL;
@@ -2521,7 +2531,7 @@ namespace RtBridge
     int bridgeBrk(void *addr)
     {
         char *end = (char *)addr;
-        if (!breakInit() || end < breakBase || end > breakBase + BREAK_SIZE)
+        if (!breakInit() || end < breakBase || end > breakBase + breakSize)
         {
             errno = 12; // ENOMEM
             return -1;
